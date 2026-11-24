@@ -1,6 +1,6 @@
 {
-  "version": "v0.1.175",
+  "version": "v0.1.180",
   "images": {
-    "API": "ghcr.io/milind-soni/openmausbot:v0.1.175"
+    "API": "ghcr.io/milind-soni/openmausbot:v0.1.180"
   }
 }
