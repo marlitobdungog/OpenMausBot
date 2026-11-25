@@ -9,13 +9,13 @@
       "mode": "0644"
     },
     {
-      "source": "Dockerfile",
-      "target": "/opt/{app-name}/Dockerfile",
+      "source": "Caddyfile",
+      "target": "/opt/{app-name}/Caddyfile",
       "mode": "0644"
     },
     {
-      "source": "Caddyfile",
-      "target": "/opt/{app-name}/Caddyfile",
+      "source": "../deploy/bruno-acp/ai-agents-bruno-acp.mjs",
+      "target": "/opt/{app-name}/bruno-acp/ai-agents-bruno-acp.mjs",
       "mode": "0644"
     },
     {

@@ -1,8 +1,9 @@
 # Bring your own engine
 
 Two zero-code ways to run OpenMausBot bots on an engine the app doesn't ship.
-Both live in `~/.openmausbot/config.json` under `"instances"`; restart the app
-after editing (instance entries are read at boot).
+Both live in `~/.openmausbot/config.json` under `"instances"`; add the entry
+there and restart the app (instance entries are read at boot). Loaded engines
+appear in Settings → AI → Providers.
 
 ## Provider icons
 
@@ -41,9 +42,10 @@ instance at it:
 ```
 
 - **`config.cli`** is the whole command, args included (`"npx -y some-agent acp"`
-  works). You can also set it from the app: Settings → Engines → *Set CLI…* on
-  the instance's row. An instance without a command shows up with exactly that
-  hint instead of failing at first message.
+  works). You can also set it from Settings → AI → Providers → *Set CLI…* on
+  an existing instance's row. Settings cannot create a new instance. An
+  instance without a command shows up with exactly that hint instead of failing
+  at first message.
 - **Sign in first.** The driver has no auth flow of its own — run the CLI once
   in a terminal and log in there; OpenMausBot spawns it with your login intact.
 - **Choose models per bot.** Open the bot's model picker and use **Refresh models**
@@ -61,6 +63,9 @@ instance at it:
 - **Permissions** ride ACP's own `session/request_permission` — if your agent
   asks, the request becomes a normal approval card in chat.
 - Multiple instances are fine — one per agent.
+
+For a Dockerized OpenMausBot using AI-Agents Bruno, see
+[Bruno ACP bridge](ai-agents-bruno-acp.md).
 
 ### Example: Mistral Vibe
 
