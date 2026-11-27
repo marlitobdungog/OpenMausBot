@@ -1,13 +1,7 @@
 name: ${COMPOSE_PROJECT_NAME:-openmausbot}
 services:
   omb:
-    image: openmausbot-marlito:v0.1.175
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        BASE_IMAGE: ${API:?OpenMausBot base image is missing from release.json}
-        ENGINES: ${ENGINES:-@github/copilot}
+    image: ${API:?OpenMausBot image is missing from release.json}
     init: true
     shm_size: 512m
     restart: unless-stopped
@@ -15,6 +9,7 @@ services:
       - data:/data
       - edge:/run/openmausbot
       - /home/zyke/openmausbot-ssh:/data/.config/ssh-mcp:ro
+      - ./bruno-acp/ai-agents-bruno-acp.mjs:/data/ai-agents-bruno-acp.mjs:ro
     environment:
       TZ: Asia/Manila
       OMB_PORT: "8799"

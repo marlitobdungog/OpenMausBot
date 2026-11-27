@@ -19,15 +19,14 @@ export function updatePackagingVersion(root, nextVersion) {
   }
 
   const compose = readFileSync(composePath, "utf8");
-  const currentComposeImage = `image: openmausbot-marlito:${currentVersion}`;
-  if (compose.split(currentComposeImage).length - 1 !== 1) {
-    throw new Error("packaging/docker-compose.yml must contain exactly one image tag matching the release version.");
+  const composeImage = "image: ${API:?OpenMausBot image is missing from release.json}";
+  if (compose.split(composeImage).length - 1 !== 1) {
+    throw new Error("packaging/docker-compose.yml must use the API image from packaging/release.json.");
   }
 
   release.version = nextVersion;
   release.images.API = `${apiImage.slice(0, -currentVersion.length)}${nextVersion}`;
   writeFileSync(releasePath, `${JSON.stringify(release, null, 2)}\n`);
-  writeFileSync(composePath, compose.replace(currentComposeImage, `image: openmausbot-marlito:${nextVersion}`));
 }
 
 const scriptPath = resolve(fileURLToPath(import.meta.url));

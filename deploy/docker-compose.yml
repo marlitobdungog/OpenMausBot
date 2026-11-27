@@ -31,6 +31,7 @@ services:
     volumes:
       - data:/data
       - edge:/run/openmausbot
+      - ./bruno-acp/ai-agents-bruno-acp.mjs:/data/ai-agents-bruno-acp.mjs:ro
     environment:
       TZ: Asia/Manila
       OMB_PORT: "8799"

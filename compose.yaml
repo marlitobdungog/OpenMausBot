@@ -8,13 +8,14 @@ services:
     build:
       context: ./deploy/local
       args:
-        BASE_IMAGE: ${OMB_BASE_IMAGE:-ghcr.io/milind-soni/openmausbot:v0.1.175}
+        BASE_IMAGE: ${OMB_BASE_IMAGE:-ghcr.io/milind-soni/openmausbot:v0.1.180}
         ENGINES: ${ENGINES-@anthropic-ai/claude-code @openai/codex}
     image: ${OMB_LOCAL_IMAGE:-openmausbot-local:latest}
     restart: unless-stopped
     volumes:
       - data:/data
       - edge:/run/openmausbot
+      - ./deploy/bruno-acp/ai-agents-bruno-acp.mjs:/data/ai-agents-bruno-acp.mjs:ro
     environment:
       TZ: Asia/Manila
       OMB_PORT: "8799"

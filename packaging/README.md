@@ -17,25 +17,37 @@ Build the installer package with:
 appctl package build --path .
 ```
 
-To publish an appctl release that uses the upstream server image pinned in
-`release.json`:
+To build and push the project image to Google Artifact Registry, then publish
+the appctl release that points to it:
 
 ```sh
 make release
 ```
 
-This publishes the installer release only; it does not build or push a Docker
-image. It requires the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
-variables required by appctl to publish the release. On the host, Compose pulls
-the pinned base image from GitHub Container Registry and locally builds
-`openmausbot-marlito` with the CLI packages in `ENGINES` (GitHub Copilot by
-default). Set `ENGINES` in `/etc/openmausbot/.env` to add or change packages.
+The image is built from the repository-root `Dockerfile` and tagged using
+`VERSION`, so the pushed image contains this checkout's application code.
+`docker-push.sh` builds and pushes directly through BuildKit using Docker
+context `zorin` by default; the build context is sent from this checkout to
+that Docker host. Set
+`DOCKER_CONTEXT` to select another Docker context. It uses `gcloud` and the
+`asia-southeast1-docker.pkg.dev` repository and keeps image tags immutable,
+skipping the push when a tag already exists. Set `ENGINES` when running
+`make release` to change the baked-in CLI packages; the default is GitHub
+Copilot. Publishing also requires the
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` variables required by
+appctl. On the host, Compose pulls the prebuilt image listed in
+`release.json`; it does not build an image locally. The host's Docker daemon
+must have reader access to the private Artifact Registry repository before
+`openmausbot pull` can fetch the image.
 
 Install on a remote host with:
 
 ```sh
 appctl app install --manifest-file packaging/package.json --target remote --ip user@host
 ```
+
+After updating the package, run `openmausbot pull` and `openmausbot up` on the
+host to pull and apply the new image.
 
 The application data stays in Docker's named `openmausbot_data` volume across
 container updates. Do not remove it with `docker compose down -v` unless you
