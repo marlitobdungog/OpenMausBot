@@ -29,7 +29,6 @@ function knownDirs(home: string = homedir()): string[] {
     join(home, ".local", "bin"), // claude installer default
     join(home, ".npm-global", "bin"), // npm prefix ~/.npm-global (claude, opencode)
     join(home, ".kimi-code", "bin"), // kimi-code installer
-    join(home, ".grok", "bin"), // x.ai installer
     join(home, ".opencode", "bin"), // opencode installer
     join(home, ".claude", "local"), // claude "local install"
     ...(sealedFixture() ? [] : [
@@ -60,10 +59,7 @@ function windowsKnownDirs(): string[] {
   return [
     join(appData, "npm"), // npm -g shims: claude, codex
     join(home, ".kimi-code", "bin"), // recover Kimi installs after a GUI launch too
-    join(home, ".grok", "bin"), // x.ai installer
     join(localAppData, "agy", "bin"), // Antigravity installer
-    // Cursor installer: cursor-agent.* and its `agent` copies
-    join(localAppData, "cursor-agent"),
     join(home, ".local", "bin"), // claude native installer
     join(home, ".claude", "local"),
     join(home, "bin"), // Factory droid installer (%USERPROFILE%\bin)
@@ -392,7 +388,7 @@ function parseCmdShim(shim: string, env?: NodeJS.ProcessEnv): ResolvedSpawn | nu
       const command = join(dir, desktop[1]);
       const archive = join(dir, desktop[2]);
       const script = join(archive, desktop[3]);
-      if (isFile(command) && isFile(archive)) {
+      if (isFile(command) && (isFile(archive) || isFile(script))) {
         return { command, args: ["--expose-internals", script], env: { ELECTRON_RUN_AS_NODE: "1" } };
       }
     }
