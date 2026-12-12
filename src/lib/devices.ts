@@ -2,7 +2,7 @@ import { serverTransport, tailnetMismatch, tailnetSuffix } from "../../electron/
 import { vpsServerId, type BotComputerState } from "../../shared/bot-computers";
 import type { ServerInstall, ServerStatus } from "../../electron/server-status.mjs";
 import type { InstallInput, TunnelState } from "../../shared/server-setup.ts";
-import type { CompanionState, PhoneDevice } from "./companion-types";
+import type { CompanionState, PhoneDevice, TailscaleProbe } from "./companion-types";
 import type { PublicPhone } from "./phones";
 import { kindFromLabel, resolveSessionDeviceKind, type SessionDeviceKind } from "../../shared/session-device.ts";
 
@@ -16,8 +16,8 @@ export type DeviceStatus = "online" | "offline" | "attention" | "unknown";
  * whose way in the server does not record. */
 export type DeviceRoute = "here" | "local" | "tailscale" | "relay" | "cloud" | "internet" | "ssh" | "paired";
 /** What needs the person, when `status` is `attention` (or `offline` with a way to try again). `no-way-in`: a phone with
- * none of its ways to this computer turned on. */
-export type DeviceNote = "update" | "signed-out" | "insecure" | "unreachable" | "reconnecting" | "no-way-in";
+ * none of its ways to this computer turned on. `connecting`: its ssh tunnel is opening, which needs nothing from them. */
+export type DeviceNote = "update" | "signed-out" | "insecure" | "unreachable" | "reconnecting" | "connecting" | "no-way-in";
 
 /** Where a device was read from, and its id there: what every action acts on. */
 export type DeviceSource =
@@ -100,6 +100,8 @@ export interface SignedInDevice {
   person?: string;
   token?: true;
   deviceKind?: SessionDeviceKind;
+  /** A copy of MausBot: its sessions here are one device, and removing it removes them all. */
+  installation?: string;
 }
 
 /** A computer lent to this place (`GET /api/shared-computers`, its `known` list). */
@@ -180,10 +182,10 @@ function placeState(status: ServerStatus | undefined): Pick<Device, "status" | "
   return { status: "unknown" };
 }
 
-/** A tunnel that isn't open says more than the server check behind it, which only sees the address not answering. */
+/** A tunnel that isn't open says more than the server check behind it, which looked through the tunnel before it closed. */
 function tunnelState(tunnel: TunnelState | undefined, fallback: Pick<Device, "status" | "note">): Pick<Device, "status" | "note"> {
   if (tunnel?.state === "down" || tunnel?.state === "noServer") return { status: "offline", note: "unreachable" };
-  if (tunnel?.state === "connecting" && fallback.status !== "online") return { status: "offline", note: "reconnecting" };
+  if (tunnel?.state === "connecting") return { status: "offline", note: "connecting" };
   return fallback;
 }
 
@@ -195,7 +197,7 @@ function fromPlace(entry: SavedPlace, status: ServerStatus | undefined, lends: b
   const route = entry.ssh ? "ssh" : placeRoute(entry);
   const tailnet = route === "tailscale" ? originTailnet(entry.origin) : null;
   const mismatch = route === "tailscale" && entry.origin ? tailnetMismatch(entry.origin, activeTailnet) : null;
-  const reach = !hand ? null : mismatch && status?.state !== "connected" ? "other-network" : status?.reach ?? null;
+  const reach = !hand || state.note === "connecting" ? null : mismatch && status?.state !== "connected" ? "other-network" : status?.reach ?? null;
   const actions: DeviceAction[] = [{ type: "switch", placeId: entry.id }];
   if (hand && entry.ssh) {
     const input: InstallInput = { target: entry.ssh.target, name: entry.name, port: entry.ssh.remotePort, folder: entry.ssh.folder, ...(entry.ssh.sshPort ? { sshPort: entry.ssh.sshPort } : {}) };
@@ -361,7 +363,14 @@ export function buildDevices(sources: DeviceSources): Device[] {
   // A Cloud lists only the devices that can manage it: its chat-only sessions are teammates' (ServerPairingCard's rule).
   const signedIn = (sources.sessions?.sessions ?? [])
     .filter((session) => session.id !== sources.sessions?.current && !session.token && (here.kind === "computer" || here.kind === "server" || session.scopes.includes("admin")))
-    .map((session) => fromSession(session, remote, now));
+    .reduce<Device[]>((devices, session) => {
+      const device = fromSession(session, remote, now);
+      const at = session.installation ? devices.findIndex((other) => other.id === `mausbot:${session.installation}`) : -1;
+      // Removing any one of a copy's sessions removes the copy: one Remove is enough.
+      if (at >= 0) devices[at] = { ...join(devices[at], device), actions: devices[at].actions };
+      else devices.push(session.installation ? { ...device, id: `mausbot:${session.installation}` } : device);
+      return devices;
+    }, []);
   const lent = (sources.lent ?? []).filter((computer) => computer.lent).map((computer) => {
     const device = fromLent(computer, here.kind === "computer" || here.kind === "server" ? "paired" : "cloud");
     if (computer.environments?.length) strongIds.set(device.id, [...computer.environments]);
@@ -382,13 +391,21 @@ export interface PrivateNetwork {
   shared: boolean;
 }
 
-/** `problem`: the reason the last Turn on or Check again gave, which only that answer carries. */
-export function privateNetwork(companion: Pick<CompanionState, "routes" | "tailnetShare"> | null | undefined, problem: CompanionState["tailscaleProblem"] | null): PrivateNetwork | null {
+/** `problem`: the reason the last Turn on or Check again gave; `probe`: an optional passive read-only status check. */
+export function privateNetwork(
+  companion: Pick<CompanionState, "routes" | "tailnetShare"> | null | undefined,
+  problem: CompanionState["tailscaleProblem"] | null,
+  probe?: TailscaleProbe | null,
+): PrivateNetwork | null {
   if (!companion) return null;
   const route = companion.routes?.tailscale;
   const shared = route?.on === true && route.computers === true;
   if (problem) return { state: problem, name: null, shared };
-  if (!route?.on) return { state: "unknown", name: null, shared: false };
+  if (!route?.on) {
+    if (probe?.state === "ready" && probe.name) return { state: "ready", name: probe.name, shared: false };
+    if (probe && probe.state !== "ready") return { state: probe.state, name: null, shared: false };
+    return { state: "unknown", name: null, shared: false };
+  }
   if (!route.name) return { state: "magicdns", name: null, shared };
   return { state: "ready", name: route.name, shared };
 }

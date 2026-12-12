@@ -602,6 +602,29 @@
       }
     },
     {
+      "name": "react",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "type": "string"
+          },
+          "emoji": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message_id",
+          "emoji",
+          "on"
+        ]
+      }
+    },
+    {
       "name": "post_to_thread",
       "inputSchema": {
         "type": "object",
@@ -1244,7 +1267,8 @@
             "type": "string",
             "enum": [
               "list",
-              "events"
+              "events",
+              "script"
             ]
           },
           "trigger_id": {
@@ -1436,6 +1460,15 @@
             ]
           },
           "run_on_startup": {
+            "type": "boolean"
+          },
+          "script": {
+            "type": "string"
+          },
+          "script_args": {
+            "type": "object"
+          },
+          "clear_script": {
             "type": "boolean"
           },
           "app": {
@@ -1808,6 +1841,8 @@
               "set",
               "show_card",
               "places",
+              "about",
+              "doctor",
               "theme",
               "set_theme",
               "add_theme_asset",
@@ -1936,6 +1971,31 @@
           }
         },
         "additionalProperties": false
+      }
+    },
+    {
+      "name": "agent_browser_script",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "script"
+        ],
+        "properties": {
+          "script": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 50000
+          },
+          "view": {
+            "type": "boolean"
+          }
+        }
       }
     },
     {

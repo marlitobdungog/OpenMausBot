@@ -54,6 +54,21 @@ describe("the device list", () => {
     expect(mini!.actions.some((action) => action.type === "pair-again" || action.type === "retry")).toBe(false);
   });
 
+  it("reads a server set up over ssh by its tunnel first: Connecting… while it opens, whatever the last check said", () => {
+    const garage = { id: "garage", kind: "remote" as const, name: "Garage", origin: "http://127.0.0.1:47011", ssh: { target: "ada@192.168.1.40", remotePort: 8799, localPort: 47011, folder: ".openmausbot-server" } };
+    const row = (tunnel: NonNullable<DeviceSources["tunnels"]>[string], over: Partial<ServerStatus> = {}) =>
+      build({ places: places([garage]), statuses: [status("garage", over)], tunnels: { garage: tunnel } })[1]!;
+    const kinds = (device: ReturnType<typeof row>) => device.actions.map((action) => action.type);
+    expect(row({ state: "connecting" })).toMatchObject({ route: "ssh", status: "offline", note: "connecting" });
+    expect(row({ state: "connecting" }).live).toBeUndefined();
+    expect(kinds(row({ state: "connecting" })), "nothing to press while it opens").toEqual(["switch", "uninstall", "remove"]);
+    expect(row({ state: "connecting" }, { state: "cantReach", reach: "not-running" }).reach, "the old check's reason waits for the tunnel").toBeUndefined();
+    expect(row({ state: "up" })).toMatchObject({ status: "online", live: true });
+    expect(row({ state: "up" }, { behind: true })).toMatchObject({ status: "attention", note: "update" });
+    expect(row({ state: "down", problem: "unreachable" })).toMatchObject({ status: "offline", note: "unreachable" });
+    expect(kinds(row({ state: "down", problem: "unreachable" }))).toEqual(["switch", "reconnect", "uninstall", "remove"]);
+  });
+
   it("leaves out the place on screen and this computer's own environments", () => {
     const devices = build({ places: { ...places([{ id: "home", kind: "remote", name: "My Cloud", origin: "https://a.mausbot.cloud", home: true }, { id: "env2", kind: "local", name: "Work", dataDir: "/x" }]), activeId: "home" } });
     expect(devices.map((device) => device.id)).toEqual(["here"]);
@@ -111,6 +126,19 @@ describe("the device list", () => {
     expect(devices[2]).toMatchObject({ status: "online", kind: "laptop" });
     expect(devices[3]).toMatchObject({ status: "offline" });
     expect(devices[4]).toMatchObject({ kind: "phone" });
+  });
+
+  it("shows a copy of MausBot's sessions as one device with one Remove", () => {
+    const installation = "mbx_" + "A".repeat(22);
+    const sessions = [
+      { id: "m1", label: "MausBot (Chrome)", scopes: ["admin", "client"], lastSeenAt: NOW - 86_400_000, installation },
+      { id: "laptop", label: "Chrome on Mac", scopes: ["admin"], lastSeenAt: NOW },
+      { id: "m2", label: "MausBot (Chrome)", scopes: ["admin", "client"], lastSeenAt: NOW - 1_000, installation },
+    ];
+    const devices = build({ sessions: { current: null, sessions } });
+    expect(devices.map((device) => device.id)).toEqual(["here", `mausbot:${installation}`, "session:laptop"]);
+    expect(devices[1]).toMatchObject({ name: "MausBot (Chrome)", status: "online", sources: [{ type: "session", id: "m1" }, { type: "session", id: "m2" }] });
+    expect(devices[1]!.actions).toEqual([{ type: "remove", source: { type: "session", id: "m1" } }]);
   });
 
   it("leaves out this browser, script tokens and, on a Cloud, chat-only sessions", () => {
