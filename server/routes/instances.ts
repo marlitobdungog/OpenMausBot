@@ -43,6 +43,7 @@ import { findCliCandidates, resetPathCache } from "../env-path.ts";
 import type { ProviderRegistry } from "../harness/registry.ts";
 import { productName } from "../brand.ts";
 import { checkEngine, type EngineCheck } from "../engine-check.ts";
+import { cliBoxMountRoots } from "../cli-probe.ts";
 import { botBox } from "../bot-box/box.ts";
 import { HOSTED_PROVIDER_SETTINGS_ERROR } from "../hosted-models.ts";
 import { completeFromBody, type ProviderAuthSessions } from "../provider-auth-sessions.ts";
@@ -83,6 +84,9 @@ export interface InstanceRouteDeps {
   ownSignIns?: OwnSignInRouteDeps;
   /** The bots' sandbox is required here and did not start, so no engine can start a bot (bot-box/box.ts); replaced in tests. */
   boxRefusing?(): boolean;
+  /** The tool folders a custom CLI inside the data folder must sit under for a boxed turn to see it, or null when the
+   * path is not one the sandbox hides (cli-probe.ts); replaced in tests. */
+  cliBoxMountRoots?(cli: string): readonly string[] | null;
   /** The server's environment, for whether it is a Cloud home; process.env by default. */
   env?: NodeJS.ProcessEnv;
   /** Whether this server is a Team Cloud (engine-homes.ts); replaced in tests. */
@@ -472,6 +476,9 @@ export function createInstanceRoutes(deps: InstanceRouteDeps): RouteHandler {
           if ((instance.authenticationMethod === "browser-pkce" || instance.authenticationMethod === "browser")
             && (isProxied(req) || !isLoopbackHost(req.socket.remoteAddress) || fromPairedDevice(req, auth))) {
             if (instance.authenticationMethod === "browser") {
+              if (instance.driverKind === "mistralVibeAgent") {
+                return json(res, 403, { error: `Mistral Vibe opens a browser on the computer running ${productName()}. Sign in there. If it has no browser, ask the workspace owner about a Mistral API key. API usage may be billed separately.` });
+              }
               return json(res, 403, { error: `This sign-in happens in a browser on the computer running ${productName()}. Open ${productName()} there to sign in.` });
             }
             return json(res, 403, { error: `Continue with ChatGPT on the computer running ${productName()}: this sign-in finishes in a browser there. Open ${productName()} on that computer to sign in.` });
@@ -597,6 +604,9 @@ export function createInstanceRoutes(deps: InstanceRouteDeps): RouteHandler {
         return json(res, 403, { error: PAIRED_DEVICE_REFUSAL.settings });
       }
       const instanceId = instancePatch[1];
+      const cli = typeof body.cli === "string" ? body.cli.trim() : "";
+      const mountRoots = cli ? (deps.cliBoxMountRoots ?? cliBoxMountRoots)(cli) : null;
+      if (mountRoots) return json(res, 400, { ...userError("serverError.instance.cliOutsideBoxMounts", { cli, roots: mountRoots.join(", ") }) });
       if (providerConfigBusy.get()) return json(res, 409, { error: "provider settings are already being updated" });
       if (busyProviderSelections().some((selection) => selection.instanceId === instanceId)) {
         return json(res, 409, { error: "Wait for bots using this account to finish before changing its settings." });

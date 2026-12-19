@@ -126,6 +126,20 @@ describe("browser sign-in from a paired phone", () => {
   const start = (base: string, headers: Record<string, string> = {}) =>
     fetch(`${base}/api/instances/a/auth/start`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: "{}" });
 
+  it("explains the separately billed workspace option for Vibe without starting a browser", async () => {
+    const { base, registry } = await serve();
+    const startAuthentication = vi.fn();
+    Object.assign(registry.get("a")!, { driverKind: "mistralVibeAgent", authenticationMethod: "browser", startAuthentication });
+
+    const refused = await start(base, phoneHeaders);
+    expect(refused.status).toBe(403);
+    const { error } = await refused.json() as { error: string };
+    expect(error).toContain("Mistral Vibe");
+    expect(error).toContain("workspace");
+    expect(error).toContain("billed separately");
+    expect(startAuthentication).not.toHaveBeenCalled();
+  });
+
   it("is refused with the instruction to use the computer, while a code sign-in and the desktop itself are not", async () => {
     const phone: RequestAuth = { kind: "loopback", scopes: ["admin", "client"], companionDevice: "phone-1" };
     const onPhone = await serve({}, phone);
@@ -843,3 +857,30 @@ describe("Claude's own Update button", () => {
   });
 });
 
+
+describe("a CLI path the bots' sandbox cannot see", () => {
+  const mountRoots = ["tools/npm", "tools/antigravity-acp", "tools/standalone"];
+  const hidden = join(DATA_DIR, "tools", "grok", "grok");
+
+  it("refuses Set CLI for a data-folder path outside the mounted tool folders, and accepts what the box can see", async () => {
+    const persisted: unknown[] = [];
+    const { base, call } = await serve({
+      cliBoxMountRoots: (cli: string) => cli === hidden ? mountRoots : null,
+      persistProviderInstance: async (_id: string, instances: unknown) => { persisted.push(structuredClone(instances)); },
+    });
+    const refused = await fetch(`${base}/api/instances/a`, {
+      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ cli: hidden }),
+    });
+    expect(refused.status).toBe(400);
+    const body = await refused.json() as { error: string; errorKey?: string; errorParams?: Record<string, unknown> };
+    expect(body.errorKey).toBe("serverError.instance.cliOutsideBoxMounts");
+    expect(body.errorParams).toEqual({ cli: hidden, roots: mountRoots.join(", ") });
+    expect(body.error).toContain("tools/npm, tools/antigravity-acp, tools/standalone");
+    expect(persisted).toHaveLength(0);
+
+    await call("PATCH", "/api/instances/a", { cli: join(DATA_DIR, "tools", "standalone", "grok", "grok") });
+    expect(persisted.at(-1)).toMatchObject({ a: { driver: "fake", config: { cli: join(DATA_DIR, "tools", "standalone", "grok", "grok") } } });
+    await call("PATCH", "/api/instances/a", { cli: "" });
+    expect(persisted.at(-1)).toMatchObject({ a: { driver: "fake" } });
+  });
+});
