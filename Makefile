@@ -1,4 +1,4 @@
-.PHONY: release package-release update-version run
+.PHONY: release package-release update-version run run-desktop
 
 VERSION ?=
 BRANCH ?= marlito
@@ -13,6 +13,19 @@ package-release:
 
 run:
 	docker compose -f compose.dev.yaml up -d --build
+
+run-desktop:
+	@set -eu; \
+		pnpm dev:server & server_pid=$$!; \
+		pnpm dev & vite_pid=$$!; \
+		trap 'kill $$server_pid $$vite_pid 2>/dev/null || true' EXIT INT TERM; \
+		for url in http://127.0.0.1:8799 http://127.0.0.1:5199; do \
+			i=0; until curl -s -o /dev/null "$$url"; do \
+				i=$$((i + 1)); test "$$i" -lt 120 || { echo "Timed out waiting for $$url" >&2; exit 1; }; \
+				sleep 1; \
+			done; \
+		done; \
+		pnpm dev:desktop
 
 update-version:
 	@set -eu; \
