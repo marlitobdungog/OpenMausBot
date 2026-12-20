@@ -104,7 +104,7 @@ import { useAdvancedMode } from "@/lib/interface-mode"; import { useRoomFeed } f
 import { myDefaultBot, useViewerEmail, useWelcomingBot } from "@/lib/default-bot";
 import { PinnedBotRoster, PinnedCircleThreadSection } from "./PinnedCircleThreads";
 import { archiveBotWithNotice, onArchiveNotice, type ArchiveNotice } from "./bot-archive";
-import { ArchivedBotsPanel, botConfirmProps, type BotConfirmKind } from "./ArchivedBotsPanel"; import { MovedBotRows } from "./MoveToTeam"; import { MovedToMyCloudRow } from "./MoveToMyCloud"; import { MovedToPlaceRows } from "./MoveToPlace"; import { RowMoveLine, RowMoveNoteOf } from "./MoveTo";
+import { ArchivedBotsPanel, botConfirmProps, type BotConfirmKind } from "./ArchivedBotsPanel"; import { MovedBotRows } from "./MoveToTeam"; import { MovedToMyCloudRow } from "./MoveToMyCloud"; import { MovedToPlaceRows } from "./MoveToPlace"; import { RowMoveLine, RowMoveNoteOf, useRowMove } from "./MoveTo";
 import { NewRoomPanel, SearchResults } from "./lazy-views";
 import { SectionPicker } from "./SidebarSectionPicker";
 
@@ -679,6 +679,12 @@ export function useVisibleMessages(bot: Bot): Message[] {
   return useMemo(() => visibleMessages({ messages, activeLeafId }), [messages, activeLeafId]);
 }
 
+/** A row's second line: always when `always`, otherwise only while its bot is moving (the move says where and how far). */
+function RowSecondLine({ bot, always, className, children }: { bot: Bot; always: boolean; className: string; children: import("react").ReactNode }) {
+  const moving = useRowMove(bot) !== null;
+  return always || moving ? <div className={className}>{children}</div> : null;
+}
+
 export const BotListItem = memo(function BotListItem(props: BotRowProps) {
   const advanced = useAdvancedMode();
   const { bot, selected, deleting, mascotMotion, reveal, pendingQueued, instances, liveCall, density, query, dispatch, onMenu, renameRequest, botDrag: drag, botDrop: drop, botDragging: dragging } = props;
@@ -716,6 +722,8 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
   const { unread, noticing } = useBotUnread(bot); const beat = useMotionBeat(mascotMotion?.kind, mascotMotion?.nonce ?? 0);
   const onLiveCall = liveBadgeFor(bot.id, liveMedia, liveCall), placeMark = rowPlaceMark(bot, working, props.placeHere);
   const doing = working || waiting || teammateWait || (queued && !failed), dot = waiting ? "waiting" : working ? "working" : failed ? "failed" : unread ? "unread" : null;
+  // Advanced rows have no preview line while idle; one appears only for activity worth reading (working step, waiting, failed, a move).
+  const activityLine = simpleList || doing || failed || placed;
   const showRole = simpleRow && !doing && !deleting && Boolean(title);
   const body = (
     <>
@@ -805,7 +813,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
           {(expanded || !simpleList) && unread && <span data-testid="unread-dot" className="size-2 shrink-0 rounded-full bg-accent" aria-label={t("task.unreadMany")} />}
           {simpleRow && dot && <RowDot state={dot} />}
         </div>
-        {((!expanded && simpleList) || deleting) && <div className={cn("flex items-center justify-between gap-2", simpleList && !deleting && rowSecondLine(simpleRow))}>
+        {(!expanded || deleting) && <RowSecondLine bot={bot} always={activityLine || deleting} className={cn("flex items-center justify-between gap-2", simpleList && !deleting && rowSecondLine(simpleRow))}>
           {deleting ? (
             <span role="status" className="flex min-w-0 items-center gap-1.5 truncate text-[13px] leading-[18px] text-ink-secondary">
               <Loader2 size={12} className="shrink-0 animate-spin" />
@@ -822,7 +830,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
           )}
           {showRole && <RowRole role={title} />}
           {simpleRow && <BotEngineMark bot={bot} instances={instances} className="ms-auto md:hidden md:group-hover:flex md:group-has-[:focus-visible]:flex md:touch:flex" />}
-        </div>}
+        </RowSecondLine>}
         <RowStatusText working={working} failed={failed} unread={unread} />
       </div>
     </>

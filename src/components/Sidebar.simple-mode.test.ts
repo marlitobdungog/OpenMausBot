@@ -77,19 +77,19 @@ describe("bot-first sidebar", () => {
     const group: Group = { id: "room", threadId: "room-thread", name: "Team", memberIds: [bot.id], messages, defaultResponder: { kind: "mentions" }, bulletin: "", unread: false, createdAt: 1 };
     const expected = advanced ? "mcp__omb__computer_batch" : "Use the screen";
     const other = advanced ? "Use the screen" : "mcp__omb__computer_batch";
-    for (const markup of [
-      renderToStaticMarkup(createElement(BotListItem, rowProps("comfortable", candidate))),
-      renderToStaticMarkup(createElement(GroupListItem, { group, density: "comfortable", onMenu: vi.fn() })),
-    ]) {
-      expect(markup).toContain(expected);
-      expect(markup).not.toContain(other);
-    }
+    const botMarkup = renderToStaticMarkup(createElement(BotListItem, rowProps("comfortable", candidate)));
+    // Advanced bot rows draw no last-message preview while idle; Simple's reads the step in plain words.
+    if (advanced) expect(botMarkup).not.toContain(expected); else expect(botMarkup).toContain(expected);
+    expect(botMarkup).not.toContain(other);
+    const groupMarkup = renderToStaticMarkup(createElement(GroupListItem, { group, density: "comfortable", onMenu: vi.fn() }));
+    expect(groupMarkup).toContain(expected);
+    expect(groupMarkup).not.toContain(other);
   });
 
   it.each([
-    { advanced: true, enabled: true, density: "comfortable", size: 32, spacing: ["gap-2", "py-2", "md:min-h-[54px]", "ps-6", "pe-9"] },
+    { advanced: true, enabled: true, density: "comfortable", size: 32, spacing: ["gap-2", "py-1.5", "md:min-h-[44px]", "ps-6", "pe-9"] },
     { advanced: true, enabled: true, density: "icons", size: 44, spacing: ["justify-center", "px-1", "py-1.5"] },
-    { advanced: true, enabled: false, density: "comfortable", size: 44, spacing: ["gap-3", "py-2", "ps-2.5", "pe-9"] },
+    { advanced: true, enabled: false, density: "comfortable", size: 32, spacing: ["gap-3", "py-1.5", "md:min-h-[44px]", "ps-2.5", "pe-9"] },
     { advanced: false, enabled: false, density: "comfortable", size: 42, spacing: ["gap-2.5", "rounded-xl", "p-2", "md:h-[54px]"] },
     { advanced: false, enabled: false, density: "icons", size: 36, spacing: ["h-[54px]", "justify-center"] },
   ] as const)("sizes bot portraits and row spacing in $density density with threads $enabled (advanced $advanced)", ({ advanced, enabled, density, size, spacing }) => {
@@ -135,7 +135,8 @@ describe("bot-first sidebar", () => {
     const markup = renderToStaticMarkup(createElement(BotListItem, rowProps("comfortable", { ...bot, tasks: [], projects: [] })));
     const name = markup.match(/<span class="flex min-w-0 grow items-center gap-1\.5 truncate text-ink ([^"]*)"/)?.[1];
     expect(name).toBe("text-[14px] font-medium leading-5");
-    expect(markup).toContain("truncate text-[13px] leading-[18px]");
+    // Only Simple keeps the second line while idle.
+    if (advanced) expect(markup).not.toContain("truncate text-[13px] leading-[18px]"); else expect(markup).toContain("truncate text-[13px] leading-[18px]");
   });
 
   it("puts the bot's role in its name line in Advanced mode", () => {
@@ -250,7 +251,7 @@ describe("bot-first sidebar", () => {
     expect(working).not.toContain("Monday");
     expect(working, "the row says the step alone, not how it is doing").not.toContain("busy, no output yet");
     const done = renderToStaticMarkup(createElement(BotListItem, rowProps("comfortable", { ...candidate, busy: false, tasks: [{ ...leads, busy: false, activity: "idle" }] })));
-    expect(done).toContain("Here are the leads from Monday.");
+    if (advanced) expect(done, "an idle Advanced row draws no last message").not.toContain("Here are the leads from Monday."); else expect(done).toContain("Here are the leads from Monday.");
     expect(done).not.toContain("scrape.py");
     resetTurnLive();
   });
