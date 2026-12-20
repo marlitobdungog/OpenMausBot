@@ -696,7 +696,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
   const simpleRow = !advanced && !showThreads && density === "comfortable", fillOnLabel = useFillOnLabel(bot, props.drafting) && simpleRow, rowSelected = selected && !fillOnLabel;
   const simpleList = !advanced && !iconOnly;
   const railTile = iconOnly && !advanced;
-  const avatarSize = iconOnly ? (railTile ? 36 : 44) : showThreads ? 32 : simpleRow ? 36 : 44;
+  const avatarSize = iconOnly ? (railTile ? 36 : 44) : simpleRow ? 36 : 32;
   const tooltip = simpleList ? botTooltip(bot, instances) : undefined;
   const visible = useVisibleMessages(bot);
   const last = lastNonReceipt(visible);
@@ -707,7 +707,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
     iconOnly
       ? railTile ? "h-[54px] justify-center" : "justify-center px-1 py-1.5"
       : simpleRow ? "gap-2.5 rounded-xl p-2 md:h-[54px] md:py-0"
-        : cn(showThreads ? "gap-2 py-2 ps-6 pe-9 md:min-h-[54px] md:group-hover:pe-[5.75rem] md:group-has-[:focus-visible]:pe-[5.75rem] md:touch:pe-[7.75rem] max-md:pe-11" : "gap-3 py-2 ps-2.5 pe-9"),
+        : cn(showThreads ? "gap-2 py-1.5 ps-6 pe-9 md:min-h-[44px] md:group-hover:pe-[5.75rem] md:group-has-[:focus-visible]:pe-[5.75rem] md:touch:pe-[7.75rem] max-md:pe-11" : "gap-3 py-1.5 ps-2.5 pe-9 md:min-h-[44px]"),
     !iconOnly && "max-md:rounded-2xl max-md:py-2.5",
     rowSelected ? rowSelectedSurface : "hover:bg-ink/[0.06]",
     simpleRow && rowSurface(rowSelected),
@@ -793,7 +793,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
             )}
             {!renaming && <BotPlaceMark mark={placeMark} />}{!simpleList && title && !renaming && <SidebarBotRole role={title} />}
           </span>
-          {last && !renaming && !expanded && (
+          {simpleList && last && !renaming && !expanded && (
             <span className={cn(
               "shrink-0 text-[12px] tabular-nums text-ink-secondary transition-opacity",
               // Phones show the time on every row; elsewhere only the selected row, until its actions appear.
@@ -802,10 +802,10 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
               {formatTime(last.at)}
             </span>
           )}
-          {expanded && unread && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-label={t("task.unreadMany")} />}
+          {(expanded || !simpleList) && unread && <span data-testid="unread-dot" className="size-2 shrink-0 rounded-full bg-accent" aria-label={t("task.unreadMany")} />}
           {simpleRow && dot && <RowDot state={dot} />}
         </div>
-        {(!expanded || deleting) && <div className={cn("flex items-center justify-between gap-2", simpleList && !deleting && rowSecondLine(simpleRow))}>
+        {((!expanded && simpleList) || deleting) && <div className={cn("flex items-center justify-between gap-2", simpleList && !deleting && rowSecondLine(simpleRow))}>
           {deleting ? (
             <span role="status" className="flex min-w-0 items-center gap-1.5 truncate text-[13px] leading-[18px] text-ink-secondary">
               <Loader2 size={12} className="shrink-0 animate-spin" />
@@ -822,9 +822,8 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
           )}
           {showRole && <RowRole role={title} />}
           {simpleRow && <BotEngineMark bot={bot} instances={instances} className="ms-auto md:hidden md:group-hover:flex md:group-has-[:focus-visible]:flex md:touch:flex" />}
-          {!simpleRow && unread && <span className="size-2 shrink-0 rounded-full bg-accent" aria-label={t("task.unreadMany")} />}
         </div>}
-        {simpleRow && <RowStatusText working={working} failed={failed} unread={unread} />}
+        <RowStatusText working={working} failed={failed} unread={unread} />
       </div>
     </>
   );
