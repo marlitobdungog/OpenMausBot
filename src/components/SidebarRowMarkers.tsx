@@ -1,4 +1,7 @@
+import type { ReactNode } from "react";
 import { Star } from "lucide-react";
+import type { Bot } from "@/state/store";
+import { useRowMove } from "./MoveTo";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { MAIN_THREAD_TITLE } from "../../shared/wire";
@@ -95,4 +98,10 @@ export function MainThreadMark({ className, threadTitle }: { className?: string;
     className={cn("flex shrink-0 items-center gap-1 text-[12px] font-medium leading-4 text-ink-secondary", className)}>
     <Star size={14} aria-hidden="true" className="fill-current" />{!bare && t("sidebar.threads.main")}
   </span>;
+}
+
+/** A row's second line: always when `always`, otherwise only while its bot is moving (the move says where and how far). */
+export function RowSecondLine({ bot, always, className, children }: { bot: Bot; always: boolean; className: string; children: ReactNode }) {
+  const moving = useRowMove(bot) !== null;
+  return always || moving ? <div className={className}>{children}</div> : null;
 }
