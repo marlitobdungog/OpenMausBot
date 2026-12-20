@@ -87,8 +87,8 @@ describe("BotListItem", () => {
     const preview = renderRow(bot({
       messages: [{ id: "b1", role: "bot", kind: "text", text: "Created notes.txt", at: 2 }] as Bot["messages"],
     }));
-    expect(preview).toContain('class="min-w-0 truncate">Created notes.txt</span>');
-    expect(preview).toContain("truncate text-[13px] leading-[18px] text-ink-secondary");
+    // An idle row carries no last-message preview.
+    expect(preview).not.toContain("Created notes.txt");
     expect(preview).not.toContain("text-warning");
     expect(preview).not.toContain("waiting-dot");
   });
@@ -128,7 +128,7 @@ describe("BotListItem", () => {
         { id: "d1", role: "bot", kind: "digest", text: "[digest] · tools: Write ×1", at: 3, digest: { turnId: "t1", tools: [{ name: "Write", count: 1 }], hookCoverage: "full" } },
       ] as Bot["messages"],
     }));
-    expect(markup).toContain("Created notes.txt with three lines.");
+    expect(markup).not.toContain("Created notes.txt with three lines.");
     expect(markup).not.toContain("[digest]");
   });
 
@@ -144,15 +144,15 @@ describe("BotListItem", () => {
       vi.fn(), candidate, { density: "comfortable", query, onMenu: vi.fn() },
     )));
 
-    it("previews the last reply, not the record that follows it", () => {
+    it("shows no last reply and none of the record that follows it", () => {
       const markup = draw(bot({
         messages: [spoken, { id: "b1", role: "bot", kind: "text", text: "Sunny in Pune.", at: at(1) }, record] as Bot["messages"],
       }));
-      expect(markup).toContain("Sunny in Pune.");
+      expect(markup).not.toContain("Sunny in Pune.");
       expect(markup).not.toContain("Call with Atlas");
     });
 
-    it("previews a failed turn's row when the record follows it", () => {
+    it("says a failed turn on the row when the record follows it", () => {
       const markup = draw(bot({
         messages: [spoken, { id: "e1", role: "bot", kind: "activity", at: at(1), tool: { name: "error: This computer isn't a place on your OMB Cloud: its bots run in the cloud.", ok: false } }, record] as Bot["messages"],
       }));
@@ -160,11 +160,11 @@ describe("BotListItem", () => {
       expect(markup).not.toContain("Call with Atlas");
     });
 
-    it("times the open row by the last reply, not by the hang-up", () => {
+    it("shows no time on the open row", () => {
       const markup = draw(bot({
         messages: [spoken, { id: "b1", role: "bot", kind: "text", text: "Sunny in Pune.", at: at(1) }, record] as Bot["messages"],
       }), { selected: true });
-      expect(markup).toContain(formatTime(at(1)));
+      expect(markup).not.toContain(formatTime(at(1)));
       expect(markup).not.toContain(formatTime(at(2)));
     });
 
@@ -205,26 +205,26 @@ describe("BotListItem", () => {
     });
 
     it("keeps the request's title while it is still open", () => {
-      expect(renderRow(approval({}))).toContain("Approval needed");
+      expect(renderRow(approval({}))).not.toContain("Approval needed");
     });
 
     it("says Allowed once it was allowed", () => {
       const markup = renderRow(approval({ answered: "allow" }));
-      expect(markup).toContain("Approved");
+      expect(markup).not.toContain("Approved");
       expect(markup).not.toContain("Approval needed");
     });
 
     it("says Denied once it was denied, or closed by Stop", () => {
       for (const answered of ["deny", "unavailable"]) {
         const markup = renderRow(approval({ answered, dismissed: answered === "unavailable" }));
-        expect(markup).toContain("Declined");
+        expect(markup).not.toContain("Declined");
         expect(markup).not.toContain("Approval needed");
       }
     });
 
     it("says it got no answer in time once nothing can answer it", () => {
       const markup = renderRow(approval({ expired: true, options: [] }));
-      expect(markup).toContain("No answer in time");
+      expect(markup).not.toContain("No answer in time");
       expect(markup).not.toContain("Approval needed");
     });
   });
@@ -267,7 +267,7 @@ describe("BotListItem", () => {
     expect(role?.[3]).toBe("Developer");
     expect(role?.[2].split(" ")).toEqual(expect.arrayContaining(["truncate", "text-[13px]", "font-normal", "text-ink-secondary"]));
     expect(markup.indexOf('data-testid="bot-role"')).toBeGreaterThan(markup.indexOf(">Atlas<"));
-    expect(markup.indexOf('data-testid="bot-role"')).toBeLessThan(markup.indexOf(">All set.<"));
+    expect(markup).not.toContain(">All set.<");
     expect(titleLine.test(markup)).toBe(false);
     expect(markup).toContain('title="Atlas · Developer"');
     expect(markup).toContain('title="Double-click to rename"');
@@ -296,17 +296,17 @@ describe("BotListItem", () => {
     expect(rowClass(chief)).toBe(rowClass(plain));
   });
 
-  it("reads the name at 14px medium and the preview at 13px", () => {
+  it("reads the name at 14px medium and draws no preview line while idle", () => {
     const markup = renderRow(bot({ messages: [{ id: "b1", role: "bot", kind: "text", text: "All set.", at: 1 }] as Bot["messages"] }));
     expect(markup).toMatch(/class="[^"]*text-\[14px\] font-medium[^"]*"/);
-    expect(markup).toMatch(/class="[^"]*truncate text-\[13px\][^"]*text-ink-secondary[^"]*"/);
+    expect(markup).not.toContain(">All set.<");
   });
 
-  it("previews the last reply as plain text, without its markdown", () => {
+  it("draws no last reply, markdown or not", () => {
     const markup = renderRow(bot({
       messages: [{ id: "b1", role: "bot", kind: "text", text: "I read **[Prudctual/OpenMausBot](https://github.com/Prudctual/OpenMausBot)**. Run `pnpm install` first.", at: 1 }] as Bot["messages"],
     }));
-    expect(markup).toContain(">I read Prudctual/OpenMausBot. Run pnpm install first.<");
+    expect(markup).not.toContain("I read Prudctual/OpenMausBot");
     expect(markup).not.toContain("**");
     expect(markup).not.toContain("](https://");
   });

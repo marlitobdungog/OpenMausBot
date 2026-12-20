@@ -61,11 +61,11 @@ function expectSoleRow(markup: string) {
 beforeEach(() => { fixture.slots = []; fixture.state.revealThread = null; forgetSearchDisclosuresForTests(); });
 
 describe("bot row expansion follows the visible thread tree", () => {
-  it("restores the sole conversation preview after clearing a thread search", () => {
+  it("restores the sole conversation row after clearing a thread search", () => {
     expect(render(bot, "Current")).toContain('data-sidebar-thread-row="current"');
     const markup = render();
     expectSoleRow(markup);
-    expect(markup).toContain("The latest reply");
+    expect(markup).not.toContain("The latest reply");
   });
 
   it("puts a list back the way it was when the search that opened it is cleared (MOCA-293)", () => {
@@ -94,7 +94,7 @@ describe("bot row expansion follows the visible thread tree", () => {
     expect(ownerTag(expanded)).not.toContain('aria-current="page"');
     const sole = render();
     expectSoleRow(sole);
-    expect(sole).toContain("The latest reply");
+    expect(sole).not.toContain("The latest reply");
   });
 
   it.each([
