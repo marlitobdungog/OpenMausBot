@@ -1,4 +1,4 @@
-.PHONY: release package-release update-version run run-desktop
+.PHONY: release package-release update-version run run-desktop installer
 
 VERSION ?=
 BRANCH ?= marlito
@@ -13,6 +13,10 @@ package-release:
 
 run:
 	docker compose -f compose.dev.yaml up -d --build
+
+# Build a Mac DMG from this checkout. Does not install, update, or publish it.
+installer:
+	@bash scripts/build-local-mac-installer.sh
 
 run-desktop:
 	@set -eu; \
