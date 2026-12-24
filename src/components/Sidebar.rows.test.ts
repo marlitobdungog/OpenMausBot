@@ -33,6 +33,7 @@ vi.mock("./DesktopCapabilities", async (importOriginal) => ({
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/lib/cloud-guest", () => ({ useCanWriteIn: () => true }));
 
+const { setShowThreads } = await import("@/lib/thread-preferences");
 const { Sidebar } = await import("./Sidebar");
 const { BotEditorStore, initialState, reducer } = await import("@/state/store");
 const { setLocale, t } = await import("@/lib/i18n");
@@ -107,6 +108,7 @@ beforeAll(async () => {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  setShowThreads(true);
   await draw();
   const toggle = document.querySelector<HTMLButtonElement>(`button[aria-label="${t("task.expandNamed", { name: "Atlas" })}"]`);
   toggle!.click();

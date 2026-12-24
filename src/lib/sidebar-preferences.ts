@@ -13,6 +13,7 @@ export const SIDEBAR_TOOLS_LAYOUT_KEY = "openmausbot.sidebarToolsLayout";
 export const SIDEBAR_WIDTH_KEY = "openmausbot.sidebarWidth";
 export const SIMPLE_SIDEBAR_WIDTH_KEY = "openmausbot.sidebarWidth.simple";
 export const SIDEBAR_ATTENTION_PINNED_KEY = "openmausbot.sidebarAttentionPinned.v1";
+export const SIDEBAR_NEEDS_YOU_OPEN_KEY = "openmausbot.sidebarNeedsYouOpen.v1";
 /** The sections whose folded-by-default start this device is past. */
 export const SIDEBAR_FOLD_DEFAULTS_KEY = "openmausbot.sidebarFoldDefaults.v1";
 export const SIDEBAR_COLLAPSED_SECTIONS_KEY = "openmausbot.sidebarCollapsedSections.v1";
@@ -207,6 +208,22 @@ export function loadSidebarAttentionPinned(storage?: Pick<Storage, "getItem"> | 
     return parseSidebarAttentionPinned(target?.getItem(SIDEBAR_ATTENTION_PINNED_KEY) ?? null);
   } catch {
     return false;
+  }
+}
+
+/** Whether Needs you stands open in the sidebar; folded until the person opens it. */
+export function loadNeedsYouOpen(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(SIDEBAR_NEEDS_YOU_OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveNeedsYouOpen(open: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(SIDEBAR_NEEDS_YOU_OPEN_KEY, open ? "1" : "0");
+  } catch {
   }
 }
 

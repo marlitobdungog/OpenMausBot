@@ -3,23 +3,26 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { closeInbox, openInbox, useInboxPanel, useInboxSupport, useInboxView } from "@/state/inbox";
 import { useStoreSelector } from "@/state/store-select";
+import { teamOfConfig } from "@/state/team-chats";
 import { useTeamPeople } from "@/state/team-people";
 import { activityUnread, forYouCount, inboxFixes } from "./inbox/inbox-view";
 import { inboxAttentionEntries, unreadConversations } from "./inbox/InboxActive";
 
 type InboxEntry = { count: number; activity: boolean; shown: string; label: string; open: boolean; toggle: () => void };
 
+/** A team's Inbox alone: off a team, what waits is in Needs you (SidebarNeedsYou.tsx) and the rest in each bot's chat. */
 function useInboxEntry(onOpened?: () => void): InboxEntry | null {
   const support = useInboxSupport();
   const view = useInboxView();
   const team = useTeamPeople();
   const { open } = useInboxPanel();
+  const onTeam = useStoreSelector((state) => Boolean(teamOfConfig(state.config)));
   const count = forYouCount(view) + inboxFixes(team?.needsYou, view).length;
   const hasUnreadActivity = activityUnread(view);
   const hasUnreadConversations = useStoreSelector((state) => (
-    support !== "no" && count === 0 && !hasUnreadActivity && unreadConversations(inboxAttentionEntries(state, view), view) > 0
+    onTeam && support !== "no" && count === 0 && !hasUnreadActivity && unreadConversations(inboxAttentionEntries(state, view), view) > 0
   ));
-  if (support === "no") return null;
+  if (!onTeam || support === "no") return null;
   const activity = count === 0 && (hasUnreadActivity || hasUnreadConversations);
   const shown = count > 9 ? "9+" : String(count);
   const label = count > 0 ? t("inbox.row.count", { count }) : activity ? t("inbox.row.activity") : t("inbox.panel.title");

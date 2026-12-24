@@ -16,7 +16,7 @@ vi.mock("@/lib/interface-mode", async (original) => ({
 }));
 vi.mock("@/lib/thread-preferences", async (original) => ({
   ...await original<typeof import("@/lib/thread-preferences")>(),
-  useShowThreads: () => threads.show,
+  useShowThreads: () => threads.show, useThreadLists: () => threads.show,
 }));
 vi.mock("./DesktopCapabilities", () => ({
   useDesktopCapabilities: () => ({}),

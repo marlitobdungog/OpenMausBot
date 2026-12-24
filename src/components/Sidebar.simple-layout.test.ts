@@ -36,7 +36,7 @@ vi.mock("./DesktopCapabilities", async () => {
   const { initialDesktopCapabilities } = await import("@/lib/desktop");
   return { useDesktopCapabilities: () => ({ capabilities: initialDesktopCapabilities() }), windowFramed: () => false };
 });
-vi.mock("@/lib/thread-preferences", () => ({ useShowThreads: () => fixture.advanced }));
+vi.mock("@/lib/thread-preferences", () => ({ useShowThreads: () => fixture.advanced, useThreadLists: () => fixture.advanced }));
 vi.mock("@/lib/interface-mode", () => ({ useAdvancedMode: () => fixture.advanced, setAdvancedMode: () => {} }));
 vi.mock("@/state/store-select", async (importOriginal) => (await import("@/testing/plain-store-select")).plainStoreSelect(await importOriginal()));
 vi.mock("@/state/store", async (importOriginal) => {
@@ -46,7 +46,7 @@ vi.mock("@/state/store", async (importOriginal) => {
 
 import { initialState, reducer } from "@/state/store";
 import { BOTS_SECTION_ID, CHANNELS_SECTION_ID, PINNED_SECTION_ID, UNREAD_SECTION_ID, userSectionId } from "@/lib/sidebar-layout";
-import { SIDEBAR_COLLAPSED_SECTIONS_KEY, SIDEBAR_SECTION_ORDER_KEY, SIDEBAR_WIDTH_KEY, SIMPLE_SIDEBAR_SECTION_ORDER_KEY, SIMPLE_SIDEBAR_WIDTH_KEY, setSidebarDensity } from "@/lib/sidebar-preferences";
+import { SIDEBAR_COLLAPSED_SECTIONS_KEY, SIDEBAR_SECTION_ORDER_KEY, SIDEBAR_WIDTH_KEY, SIMPLE_SIDEBAR_SECTION_ORDER_KEY, SIMPLE_SIDEBAR_WIDTH_KEY, saveCollapsedSections, setSidebarDensity } from "@/lib/sidebar-preferences";
 import { NewBotItems } from "./LivesOn";
 import { GroupListItem, Sidebar, TeamMenuItems } from "./Sidebar";
 import type { BotRowDrag } from "./SidebarBotDrag";
@@ -295,11 +295,14 @@ describe("Simple-mode sidebar layout", () => {
     expect(listedBots(render().tree)).toEqual(["atlas", "bea", "dodo"]);
   });
 
-  it("lists Everyone as a row with the bots in Simple and in Advanced, never as a top-row button", () => {
+  it("lists Everyone first under Group chats in Simple and in Advanced, never as a top-row button, folded until opened", () => {
     const hub: Group = { ...room, id: "hub", name: "Everyone", defaultKind: "team" };
     fixture.state = { ...fixture.state, groups: [hub, room] };
     const top = (tree: ReactElement<Props>[]) => nodes(tree.find((node) => node.props["data-sidebar-top-buttons"] !== undefined)!.props.children);
     const rows = (tree: ReactElement<Props>[]) => tree.filter((node) => node.type === GroupListItem).map((node) => (node.props.group as Group).id);
+    expect(rows(render().tree)).toEqual([]);
+    fixture.values = [];
+    saveCollapsedSections([]);
     const simple = render().tree;
     expect(top(simple).map((node) => node.type).slice(0, 2), "Keep open, then Inbox").toEqual([KeepOpen, SidebarInboxButton]);
     expect(top(simple).map((node) => node.type), "Back and Forward would squeeze the search pill beside them to nothing").not.toContain(ViewHistoryButtons);

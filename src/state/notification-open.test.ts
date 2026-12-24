@@ -51,7 +51,6 @@ const { StoreProvider, useStore, openBot, openBotRow, openThread, visibleMessage
 const { landOnSearchHit } = await import("@/lib/focus-message");
 const { threadsWhenTreeHidden } = await import("@/components/SidebarBotActivity");
 const { setAdvancedMode } = await import("@/lib/interface-mode");
-const { setShowThreads } = await import("@/lib/thread-preferences");
 
 let root: Root;
 let pauseSwitch: ((response: Response) => Promise<Response>) | undefined;
@@ -132,7 +131,7 @@ beforeEach(async () => {
 afterEach(() => flushSync(() => root.unmount()));
 
 const threadsShown = async (shown: boolean) => {
-  flushSync(() => { setAdvancedMode(true); setShowThreads(shown); });
+  flushSync(() => { setAdvancedMode(shown); });
   await settle();
 };
 const sent = () => requests.map((request) => request.body ? `${request.path} ${request.body}` : request.path);
@@ -391,7 +390,7 @@ describe("a click on a bot's message", () => {
 describe("launching the app on a bot", () => {
   async function relaunch(shown: boolean) {
     flushSync(() => root.unmount());
-    flushSync(() => { setAdvancedMode(true); setShowThreads(shown); });
+    flushSync(() => { setAdvancedMode(shown); });
     firstBot = "scout";
     requests.length = 0;
     await launch();

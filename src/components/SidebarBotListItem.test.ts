@@ -12,6 +12,10 @@ vi.mock("@/lib/interface-mode", async (original) => ({
   ...await original<typeof import("@/lib/interface-mode")>(),
   useAdvancedMode: () => true,
 }));
+vi.mock("@/lib/thread-preferences", async (original) => ({
+  ...await original<typeof import("@/lib/thread-preferences")>(),
+  useThreadLists: () => true,
+}));
 
 import { ConfirmDialogCard } from "./ConfirmDialog";
 import { BotDeleteMenuItem } from "./BotMenuDelete";
@@ -44,7 +48,7 @@ afterEach(() => {
 });
 
 describe("BotListItem", () => {
-  it("makes a bot waiting for you louder than a preview", () => {
+  it("marks a bot waiting for you on its avatar, with no line of text about it", () => {
     const opening = (markup: string, testId: string) => {
       const tag = markup.match(new RegExp(`<span[^>]*data-testid="${testId}"[^>]*>`))?.[0];
       expect(tag, testId).toBeTruthy();
@@ -62,8 +66,7 @@ describe("BotListItem", () => {
     expect(badge).not.toContain("size-2.5");
     expect(badge).not.toContain("size-3");
     expect(waiting).toContain('aria-hidden="true">!</span>');
-    expect(waiting).toContain('class="flex min-w-0 items-center gap-1.5 truncate text-[13px] leading-[18px] font-semibold text-warning"');
-    expect(waiting).toContain('class="min-w-0 truncate">Waiting for you…</span>');
+    expect(waiting).not.toContain(">Waiting for you");
 
     const icons = opening(renderRow(bot({ activity: "waiting-on-you" }), "icons"), "waiting-dot");
     expect(icons).toContain("size-5");
