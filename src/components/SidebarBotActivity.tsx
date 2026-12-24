@@ -83,6 +83,9 @@ export function sidebarGroupActivityTasks(group: Group, bots: Bot[], queued: Rec
     .filter((task) => task.activity === "waiting-on-you" || task.busy || task.queued || task.unread);
 }
 
+/** Whether a member waits on the person in one of the group's threads. */
+export const groupWaits = (group: Group, bots: Bot[]): boolean => sidebarGroupActivityTasks(group, bots, {}).some((task) => task.activity === "waiting-on-you");
+
 export type AttentionThread =
   | { kind: "bot"; botId: string; botName: string; task: Task & { queued: boolean } }
   | { kind: "group"; groupId: string; groupName: string; groupThreadId: string; task: Task & { queued: boolean } };

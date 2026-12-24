@@ -1,6 +1,7 @@
 {
   "native.voice.missing": "Dettatura interrotta. Attiva la modalità avanzata nelle impostazioni. Poi apri Voce per scegliere un altro motore di riconoscimento.",
   "settings.voice.external": "{engine} (cartella collegata)",
+  "chat.allConversations": "Tutte le chat e ricerca",
   "chat.draftBlock.title": "Bozza",
   "chat.draftBlock.edited": "Modificata",
   "chat.draftBlock.copy": "Copia",
@@ -12729,7 +12730,6 @@
   "settings.usageIndicator.aria": "Utilizzo accanto al modello",
   "settings.usageIndicator.bars": "Barre",
   "settings.usageIndicator.ring": "Anello",
-  "sidebar.section.recentConversations": "Conversazioni recenti",
   "chat.error.streamDroppedContinue": "Controlla cosa è già stato eseguito, poi invia in questa chat un messaggio con solo il lavoro che resta.",
   "chat.goals.title": "Obiettivi",
   "chat.goals.dismiss": "Chiudi scheda obiettivo",

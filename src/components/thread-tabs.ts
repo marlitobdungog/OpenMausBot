@@ -1,7 +1,7 @@
 import type { Bot, Task } from "@/state/store";
 import type { NewChat } from "@/state/new-chat";
 import { isNewChatThread, newChatThreadId } from "@/state/new-chat";
-import { isArchived, isSnoozed, isWorking, orderedThreadList } from "./SidebarThreadRow";
+import { isArchived, isSnoozed, isWorking, mainThreadFirst, orderedThreadList } from "./SidebarThreadRow";
 
 /** The factory title a thread starts with, shown localized. */
 const UNTITLED = "New thread";
@@ -19,23 +19,29 @@ export interface ThreadTab {
 
 export type TabsBot = Pick<Bot, "id" | "threadId"> & Partial<Pick<Bot, "mainThreadId" | "tasks" | "busy" | "switchingTo">>;
 
+const firstUnpinned = (tabs: readonly ThreadTab[], main: string | undefined): number => tabs.findIndex((tab) => !tab.pinned && tab.threadId !== main);
+
 /** The open thread: where a switch is going, or the blank New thread chat. */
 export const openTabId = (bot: Pick<Bot, "threadId" | "switchingTo">): string => bot.switchingTo ?? bot.threadId;
 
 /** A thread someone is still talking in, whoever opened it: not a routine's run or a burst's, and not ended, archived or snoozed. */
 const stillOpen = (task: Task) => !task.routineRunId && !task.openedBy?.burstId && !isArchived(task) && !isSnoozed(task) && !task.closedBy;
 
+/** What a thread asks of the person: an answer, or a look at a reply. A routine's run asks through its own card. */
+export const threadNeeds = (task: Task): "waiting" | "unread" | null =>
+  task.routineRunId ? null : task.activity === "waiting-on-you" ? "waiting" : task.unread && !isArchived(task) ? "unread" : null;
+
 const tabbed = (task: Task, open: string, main: string | undefined) =>
-  task.threadId === open || task.threadId === main || task.pinned === true || stillOpen(task);
+  task.threadId === open || task.threadId === main || task.pinned === true || stillOpen(task) || threadNeeds(task) !== null;
 
 /**
- * A bot's threads as tabs, in its sidebar order: pinned first, then by recent use. The blank New thread chat sits where
- * its thread will land once the first message makes it, after the pinned ones.
+ * A bot's threads as tabs: its main thread, the pinned ones, then the rest by recent use. The blank New thread chat sits
+ * where its thread will land once the first message makes it, after the pinned ones.
  */
 export function threadTabs(bot: TabsBot): ThreadTab[] {
   const open = openTabId({ threadId: bot.threadId, switchingTo: bot.switchingTo });
-  const tasks = orderedThreadList((bot.tasks ?? []).filter((task) => tabbed(task, open, bot.mainThreadId)));
   const main = bot.mainThreadId;
+  const tasks = mainThreadFirst(orderedThreadList((bot.tasks ?? []).filter((task) => tabbed(task, open, main))), main);
   const real = tasks.length;
   const tabs: ThreadTab[] = tasks.map((task) => {
     const working = isWorking(task) || (task.threadId === bot.threadId && Boolean(bot.busy));
@@ -46,7 +52,7 @@ export function threadTabs(bot: TabsBot): ThreadTab[] {
     };
   });
   if (isNewChatThread(open)) {
-    const at = tabs.findIndex((tab) => !tab.pinned);
+    const at = firstUnpinned(tabs, main);
     const draft: ThreadTab = { threadId: open, title: "", pinned: false, working: false, draft: true, closable: true, renamable: false };
     tabs.splice(at < 0 ? tabs.length : at, 0, draft);
   }
@@ -71,7 +77,7 @@ export function stripTabs(bot: TabsBot): ThreadTab[] {
   const tabs = threadTabs(bot);
   const open = openTabId({ threadId: bot.threadId, switchingTo: bot.switchingTo });
   if (!open || tabs.some((tab) => tab.threadId === open)) return tabs;
-  const at = tabs.findIndex((tab) => !tab.pinned);
+  const at = firstUnpinned(tabs, bot.mainThreadId);
   const tab: ThreadTab = {
     threadId: open, title: UNTITLED, pinned: false, working: open === bot.threadId && Boolean(bot.busy), draft: false, closable: false, renamable: false,
   };

@@ -53,6 +53,16 @@ const ROW_DOT = {
 
 /** The row's one state: one dot at its end, in the spot its ⋯ takes on hover or focus. A touch screen always shows the
  * ⋯, so there the dot sits just before it, at the end of the name line. */
+/** The "!" on whatever waits for the person's answer. */
+export function WaitingMark({ className }: { className: string }) {
+  return (
+    <span data-testid="waiting-dot" role="status" aria-label={t("sidebar.preview.waiting")} title={t("sidebar.preview.waiting")}
+      className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-warning font-black leading-none text-panel", className)}>
+      <span aria-hidden="true">!</span>
+    </span>
+  );
+}
+
 export function RowDot({ state = "unread" }: { state?: RowDotState }) {
   const { label, testId, phone } = ROW_DOT[state];
   const tone = cn("size-2 shrink-0 rounded-full", ROW_DOT[state].tone);

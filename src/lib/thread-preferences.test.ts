@@ -47,16 +47,16 @@ afterEach(() => {
 });
 
 describe("local thread visibility", () => {
-  it("defaults on and ignores malformed values without writing anything", async () => {
+  it("defaults off and ignores malformed values without writing anything", async () => {
     const preference = await import("./thread-preferences");
-    expect(preference.useShowThreadsChoice()).toBe(true);
-    expect(hook.serverSnapshot!()).toBe(true);
-    for (const value of ["", "false", "broken", "1"]) {
+    expect(preference.useThreadsChosenOn()).toBe(false);
+    expect(hook.serverSnapshot!()).toBe(false);
+    for (const value of ["", "false", "broken", "0"]) {
       local.setItem(preference.SHOW_THREADS_KEY, value);
-      expect(preference.useShowThreadsChoice()).toBe(true);
+      expect(preference.useThreadsChosenOn()).toBe(false);
     }
     local.setItem.mockClear();
-    preference.useShowThreadsChoice();
+    preference.useThreadsChosenOn();
     expect(local.setItem).not.toHaveBeenCalled();
   });
 
@@ -64,21 +64,21 @@ describe("local thread visibility", () => {
     let preference = await import("./thread-preferences");
     preference.setShowThreads(false);
     expect(local.getItem(preference.SHOW_THREADS_KEY)).toBe("0");
-    expect(preference.useShowThreadsChoice()).toBe(false);
+    expect(preference.useThreadsChosenOn()).toBe(false);
 
     vi.resetModules();
     preference = await import("./thread-preferences");
-    expect(preference.useShowThreadsChoice()).toBe(false);
+    expect(preference.useThreadsChosenOn()).toBe(false);
     preference.setShowThreads(true);
     expect(local.getItem(preference.SHOW_THREADS_KEY)).toBe("1");
     vi.resetModules();
     preference = await import("./thread-preferences");
-    expect(preference.useShowThreadsChoice()).toBe(true);
+    expect(preference.useThreadsChosenOn()).toBe(true);
   });
 
   it("notifies mounted consumers immediately and unsubscribes cleanly", async () => {
     const preference = await import("./thread-preferences");
-    preference.useShowThreadsChoice();
+    preference.useThreadsChosenOn();
     const first = vi.fn();
     const second = vi.fn();
     const unsubscribeFirst = hook.subscribe!(first);
@@ -99,13 +99,13 @@ describe("local thread visibility", () => {
 
   it("follows cross-window changes and clear, ignoring other storage", async () => {
     const preference = await import("./thread-preferences");
-    preference.useShowThreadsChoice();
+    preference.useThreadsChosenOn();
     const listener = vi.fn();
     const unsubscribe = hook.subscribe!(listener);
-    local.setItem(preference.SHOW_THREADS_KEY, "0");
+    local.setItem(preference.SHOW_THREADS_KEY, "1");
     storageEvent(preference.SHOW_THREADS_KEY);
     expect(listener).toHaveBeenCalledOnce();
-    expect(hook.snapshot!()).toBe(false);
+    expect(hook.snapshot!()).toBe(true);
 
     storageEvent("other-key");
     storageEvent(preference.SHOW_THREADS_KEY, memoryStorage());
@@ -114,7 +114,7 @@ describe("local thread visibility", () => {
     local.clear();
     storageEvent(null);
     expect(listener).toHaveBeenCalledTimes(2);
-    expect(hook.snapshot!()).toBe(true);
+    expect(hook.snapshot!()).toBe(false);
     unsubscribe();
     storageEvent(null);
     expect(listener).toHaveBeenCalledTimes(2);
@@ -130,11 +130,11 @@ describe("local thread visibility", () => {
       if (failure === "read") local.getItem.mockImplementation(() => { throw new Error("blocked"); });
     }
     const preference = await import("./thread-preferences");
-    expect(preference.useShowThreadsChoice()).toBe(true);
+    expect(preference.useThreadsChosenOn()).toBe(false);
     preference.setShowThreads(false);
-    expect(preference.useShowThreadsChoice()).toBe(false);
+    expect(preference.useThreadsChosenOn()).toBe(false);
     preference.setShowThreads(true);
-    expect(preference.useShowThreadsChoice()).toBe(true);
+    expect(preference.useThreadsChosenOn()).toBe(true);
   });
 });
 
@@ -144,11 +144,12 @@ describe("threads in Simple mode", () => {
     [true, false, false],
     [false, true, false],
     [false, false, false],
-  ])("shows threads only when chosen and in Advanced mode (chosen %s, advanced %s → %s)", async (chosen, advanced, shown) => {
+  ])("lists threads in the sidebar only when chosen and in Advanced mode (chosen %s, advanced %s → %s)", async (chosen, advanced, shown) => {
     vi.doMock("./interface-mode", () => ({ useAdvancedMode: () => advanced }));
     const preference = await import("./thread-preferences");
     local.setItem(preference.SHOW_THREADS_KEY, chosen ? "1" : "0");
-    expect(preference.useShowThreads()).toBe(shown);
+    expect(preference.useThreadLists()).toBe(shown);
+    expect(preference.useShowThreads()).toBe(advanced);
     vi.doUnmock("./interface-mode");
   });
 
@@ -157,8 +158,8 @@ describe("threads in Simple mode", () => {
     const preference = await import("./thread-preferences");
     local.setItem(preference.SHOW_THREADS_KEY, "1");
     local.setItem.mockClear();
-    expect(preference.useShowThreads()).toBe(false);
-    expect(preference.useShowThreadsChoice()).toBe(true);
+    expect(preference.useThreadLists()).toBe(false);
+    expect(preference.useThreadsChosenOn()).toBe(true);
     expect(local.setItem).not.toHaveBeenCalled();
     vi.doUnmock("./interface-mode");
   });

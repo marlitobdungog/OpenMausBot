@@ -108,9 +108,9 @@ describe("sidebar section preferences", () => {
     );
     expect(
       loadCollapsedSections({
-        getItem: () => JSON.stringify(["builtin:pinned", "section:Work"]),
+        getItem: () => JSON.stringify(["builtin:pinned", "builtin:channels"]),
       }),
-    ).toEqual(["builtin:pinned", "section:Work"]);
+    ).toEqual(["builtin:pinned", "builtin:channels"]);
 
     const orderSet = vi.fn();
     saveSectionOrder(["section:Work", "builtin:bots"], { setItem: orderSet });
@@ -124,8 +124,16 @@ describe("sidebar section preferences", () => {
     ]);
   });
 
+  it("folds group chats until the person unfolds them, then keeps their choice", () => {
+    const values = new Map<string, string>([[SIDEBAR_COLLAPSED_SECTIONS_KEY, JSON.stringify(["section:Work"])]]);
+    const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => void values.set(key, value) };
+    expect(loadCollapsedSections(storage)).toEqual(["section:Work", "builtin:channels"]);
+    saveCollapsedSections(toggleCollapsedSection(loadCollapsedSections(storage), "builtin:channels"), storage);
+    expect(loadCollapsedSections(storage)).toEqual(["section:Work"]);
+  });
+
   it("ignores malformed storage and toggles ids without mutating the source", () => {
-    expect(loadCollapsedSections({ getItem: () => "not-json" })).toEqual([]);
+    expect(loadCollapsedSections({ getItem: () => "not-json" })).toEqual(["builtin:channels"]);
     expect(loadSectionOrder({ getItem: () => JSON.stringify({ nope: true }) })).toEqual([]);
     const current = ["section:Work"];
     expect(toggleCollapsedSection(current, "builtin:bots")).toEqual([

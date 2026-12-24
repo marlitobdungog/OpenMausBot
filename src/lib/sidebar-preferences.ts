@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import { CHANNELS_SECTION_ID } from "./sidebar-layout";
+
 /** The sidebar as it is, or "icons": the column of avatars the person dragged its edge down to. */
 export type SidebarDensity = "comfortable" | "icons";
 export type SidebarToolsLayout = "rows" | "toolbar";
@@ -11,6 +13,8 @@ export const SIDEBAR_TOOLS_LAYOUT_KEY = "openmausbot.sidebarToolsLayout";
 export const SIDEBAR_WIDTH_KEY = "openmausbot.sidebarWidth";
 export const SIMPLE_SIDEBAR_WIDTH_KEY = "openmausbot.sidebarWidth.simple";
 export const SIDEBAR_ATTENTION_PINNED_KEY = "openmausbot.sidebarAttentionPinned.v1";
+/** The sections whose folded-by-default start this device is past. */
+export const SIDEBAR_FOLD_DEFAULTS_KEY = "openmausbot.sidebarFoldDefaults.v1";
 export const SIDEBAR_COLLAPSED_SECTIONS_KEY = "openmausbot.sidebarCollapsedSections.v1";
 export const SIDEBAR_SECTION_ORDER_KEY = "openmausbot.sidebarSectionOrder.v1";
 export const SIMPLE_SIDEBAR_SECTION_ORDER_KEY = "openmausbot.sidebarSectionOrder.simple.v1";
@@ -420,8 +424,11 @@ function saveStringList(
   return safe;
 }
 
+/** The collapsed sections, group chats among them until the person has folded or unfolded a section here. */
 export function loadCollapsedSections(storage?: Pick<Storage, "getItem"> | null): string[] {
-  return loadStringList(SIDEBAR_COLLAPSED_SECTIONS_KEY, storage);
+  const saved = loadStringList(SIDEBAR_COLLAPSED_SECTIONS_KEY, storage);
+  const settled = saved.includes(CHANNELS_SECTION_ID) || loadStringList(SIDEBAR_FOLD_DEFAULTS_KEY, storage).includes(CHANNELS_SECTION_ID);
+  return settled ? saved : [...saved, CHANNELS_SECTION_ID];
 }
 
 export function saveCollapsedSections(
@@ -429,6 +436,7 @@ export function saveCollapsedSections(
   storage?: Pick<Storage, "setItem"> | null,
 ): void {
   saveStringList(SIDEBAR_COLLAPSED_SECTIONS_KEY, ids, storage);
+  saveStringList(SIDEBAR_FOLD_DEFAULTS_KEY, [CHANNELS_SECTION_ID], storage);
 }
 
 export function toggleCollapsedSection(ids: string[], id: string): string[] {

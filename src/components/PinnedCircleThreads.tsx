@@ -10,7 +10,7 @@ import { searchMatchesThreads } from "@/lib/search-disclosure";
 import { lastNonReceipt } from "@/lib/receipts";
 import { t } from "@/lib/i18n";
 import { BotProjectDialog } from "./BotProjects";
-import { useShowThreads } from "@/lib/thread-preferences";
+import { useShowThreads, useThreadLists } from "@/lib/thread-preferences";
 import { sidebarBotActivityTasks } from "./SidebarBotActivity";
 import { setPinnedCircleOrder, usePinnedCircleOrder, type SidebarDensity } from "@/lib/sidebar-preferences";
 import { PINNED_CIRCLE_DRAG_TYPE, pinnedCircleDropPlace, rankPinnedCircles, reorderPinnedCircles, type PinnedCircleDrop, type PinnedCircleDropPlace } from "@/lib/pinned-circle-order";
@@ -52,12 +52,12 @@ function chunkPinnedCircles<T>(items: readonly T[], columns: number): T[][] {
 }
 
 export function PinnedCircleThreadPanel(props: BotRowProps) {
-  const showThreads = useShowThreads();
+  const lists = useThreadLists();
   const { bot, query, dispatch } = props;
   const visible = useVisibleMessages(bot);
   const last = lastNonReceipt(visible);
   const [creatingProject, setCreatingProject] = useState(false);
-  if (!showThreads) return null;
+  if (!lists) return null;
   return (
     <div id={pinnedCircleThreadPanelId(bot.id)} data-sidebar-pinned-circle-thread-list={bot.id} className="mt-1">
       <BotThreadList {...props} activityLabel={liveActivityLabel(sidebarMessage(last))} query={threadListQuery(bot, query)} />
@@ -178,10 +178,10 @@ export const PinnedBotCircle = memo(function PinnedBotCircle({
   ...props
 }: BotRowProps & PinnedCircleDragProps & { threadsOpen?: boolean; onToggleThreads?: (botId: string) => void }) {
   const { bot, selected, mascotMotion, pendingQueued, density, query, dispatch, onMenu } = props;
-  const showThreads = useShowThreads();
+  const showThreads = useShowThreads(), lists = useThreadLists();
   const visible = useVisibleMessages(bot);
   const hasThreadList = botHasThreadList(bot, query);
-  const listShown = showThreads && threadsOpen && hasThreadList;
+  const listShown = lists && threadsOpen && hasThreadList;
   const activityTasks = sidebarBotActivityTasks(bot, pendingQueued);
   const waiting = bot.activity === "waiting-on-you" || activityTasks.some((task) => task.activity === "waiting-on-you");
   const working = !waiting && (Boolean(bot.busy) || activityTasks.some((task) => task.busy || task.activity === "working"));
@@ -243,7 +243,7 @@ export const PinnedBotCircle = memo(function PinnedBotCircle({
         <span className="w-full truncate text-center text-[11px] leading-4 text-ink">{bot.name}</span>
       </button>
       {/* Same short slot on every circle, so a chevron on only some bots does not shift the row. */}
-      {showThreads && density !== "icons" && <div className="flex h-4 w-full items-center justify-center">
+      {lists && density !== "icons" && <div className="flex h-4 w-full items-center justify-center">
         {hasThreadList && <button
           type="button"
           aria-label={t(threadsOpen ? "task.collapseNamed" : "task.expandNamed", { name: bot.name })}
@@ -332,7 +332,7 @@ export function PinnedBotRoster({
   const [width, setWidth] = useState(0);
   const circleLayout = circles && density !== "icons";
   const { ranked, dragProps: circleDrag, frameProps, moved } = usePinnedCircleDrag(bots);
-  const showThreads = useShowThreads();
+  const lists = useThreadLists();
   const items = ranked.map(row);
   const query = items[0]?.query.trim() ?? "";
   const [openId, setOpenId] = useState<string | null>(null);
@@ -343,8 +343,8 @@ export function PinnedBotRoster({
   const toggle = useCallback((id: string) => toggleNow.current(id), []);
   const reveal = items.find((item) => item.reveal);
   useEffect(() => {
-    if (circleLayout && showThreads && reveal) choose(reveal.bot.id);
-  }, [circleLayout, showThreads, reveal?.reveal?.nonce]);
+    if (circleLayout && lists && reveal) choose(reveal.bot.id);
+  }, [circleLayout, lists, reveal?.reveal?.nonce]);
   useLayoutEffect(() => {
     const element = frame.current;
     if (!element || !circleLayout) return;

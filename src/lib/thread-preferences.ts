@@ -15,16 +15,7 @@ function storage(): Storage | undefined {
   }
 }
 
-export function showThreads(): boolean {
-  if (sessionChoice !== undefined) return sessionChoice;
-  try {
-    return storage()?.getItem(SHOW_THREADS_KEY) !== "0";
-  } catch {
-    return true;
-  }
-}
-
-/** Only a "1" the person saved: unset reads as on in Advanced, but Simple lists threads only once they are asked for. */
+/** Only a "1" the person saved: the sidebar lists threads once they are asked for. */
 export function threadsChosenOn(): boolean {
   if (sessionChoice !== undefined) return sessionChoice;
   try {
@@ -67,15 +58,17 @@ export function setShowThreads(enabled: boolean): void {
   notify();
 }
 
-export function useShowThreadsChoice(): boolean {
-  return useSyncExternalStore(subscribe, showThreads, () => true);
-}
-
 export function useThreadsChosenOn(): boolean {
   return useSyncExternalStore(subscribe, threadsChosenOn, () => false);
 }
 
+/** Whether a bot opens to the thread last used, with its other threads a click away, rather than to its main thread. */
 export function useShowThreads(): boolean {
-  const chosen = useShowThreadsChoice();
+  return useAdvancedMode();
+}
+
+/** Whether Advanced's sidebar lists each bot's threads under its row. */
+export function useThreadLists(): boolean {
+  const chosen = useThreadsChosenOn();
   return useAdvancedMode() && chosen;
 }

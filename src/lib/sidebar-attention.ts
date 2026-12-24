@@ -12,6 +12,8 @@ export type SidebarAttentionGroup = {
   unread?: boolean;
   busyBotId?: string | null;
   tasks?: Array<{ busyBotId?: string | null }>;
+  /** A member waits on the person in one of its threads. */
+  waiting?: boolean;
 };
 
 export type SidebarSectionAttention = {
@@ -30,9 +32,9 @@ export function sidebarSectionAttention(
     unread:
       bots.filter(botShowsUnread).length +
       groups.filter((group) => Boolean(group.unread)).length,
-    waiting: bots.filter((bot) => bot.activity === "waiting-on-you").length,
+    waiting: bots.filter((bot) => bot.activity === "waiting-on-you").length + groups.filter((group) => group.waiting).length,
     needsYou: bots.filter((bot) => botShowsUnread(bot) || bot.activity === "waiting-on-you").length +
-      groups.filter((group) => Boolean(group.unread)).length,
+      groups.filter((group) => Boolean(group.unread) || group.waiting).length,
     working:
       bots.filter(
         (bot) =>

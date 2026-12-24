@@ -1,5 +1,5 @@
 import { localizedTaskTitle } from "@/lib/task-title";
-import { Archive, Check, ChevronDown, ChevronRight, Lock, Pencil, Pin, PinOff, SquarePen, UserRound, Users } from "lucide-react";
+import { Archive, Check, ChevronDown, ChevronRight, Lock, Pencil, Pin, PinOff, Search, SquarePen, UserRound, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { cn } from "@/lib/cn";
@@ -14,12 +14,15 @@ import { BotSettingsDialog, preloadOverNetwork } from "./lazy-screens";
 import { BotAvatar } from "./Avatar";
 import { ELEVATED_FLOAT, ELEVATED_HOVER, ELEVATED_OPEN, ELEVATED_TINT } from "./elevated";
 import { sidebarBotActivityTasks } from "./SidebarBotActivity";
+import { WaitingMark } from "./SidebarRowMarkers";
+import { searchThreadsNext } from "./bot-panel/Conversations";
+import { openBotSettings } from "./bot-panel/panel-link";
 import { BOT_PANEL_ID } from "./bot-panel/side-panel";
 import { sharedChatAudience } from "./TeamPrivateChatsLine";
 import { ShortcutHint } from "./ShortcutHint";
 import { SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
 import { threadRecency, threadRowActions, threadUpdatedLabel } from "./SidebarThreadRow";
-import { openTabId, threadTabs, type ThreadTab } from "./thread-tabs";
+import { openTabId, threadNeeds, threadTabs, type ThreadTab } from "./thread-tabs";
 import { UndoToast, useUndoToast } from "./UndoToast";
 import { MemoryLimitMark } from "./MemoryLimitMark";
 import { RenameTitle } from "./RenameTitle";
@@ -46,8 +49,10 @@ function privacyLabelOf(privacy: ChatHeadPrivacy): string | null {
 
 export const tabTitle = (tab: ThreadTab): string => (tab.draft ? t("task.newShort") : !tab.title || tab.title === UNTITLED ? t("task.untitledChat") : localizedTaskTitle(tab.title));
 
-function ThreadMark({ tab }: { tab: ThreadTab }) {
+function ThreadMark({ tab, needs }: { tab: ThreadTab; needs: ReturnType<typeof threadNeeds> }) {
+  if (needs === "waiting") return <WaitingMark className="size-4 text-[12px]" />;
   if (tab.working) return <span role="img" aria-label={t("chat.activity.working")} className="size-1.5 shrink-0 animate-pulse rounded-full bg-success motion-reduce:animate-none" />;
+  if (needs === "unread") return <span role="img" aria-label={t("task.unread")} className="size-2 shrink-0 rounded-full bg-accent" />;
   if (tab.pinned) return <span className="flex"><Pin size={12} role="img" aria-label={t("task.pinned")} className="text-ink-tertiary" /></span>;
   return null;
 }
@@ -88,7 +93,8 @@ function landOnOpenThread(pill: HTMLElement | null) {
 /**
  * The chat header's pill, the same in Simple and Advanced, on a desktop and a phone: the bot's face on a disc of its
  * own, which opens and closes the bot panel, and beside it the bot's name with a chevron, which opens a menu of the
- * bot's conversations, Archive for the open side one, a new one and the bot panel again. Away from the bot's main
+ * bot's conversations, all of them with a search in the bot panel, Archive for the open side one, a new one and the bot
+ * panel again. Away from the bot's main
  * conversation it names the one on screen; while the bot works it says so. A dot says another of the bot's
  * conversations needs a look; a red mark says its memory is past the limit it loads; a team chat says who can read it
  * with one quiet glyph.
@@ -103,7 +109,7 @@ export function ChatHeadPill({ bot, avatar, privacy, onToggle, switcher = false,
   privacy: ChatHeadPrivacy;
   onToggle: () => void;
   memoryAlert?: string | null;
-  /** False where the header shows the bot's other conversations at work below it (Advanced and a remote client). */
+  /** False where the header shows the bot's other conversations at work below it (a remote client in Simple). */
   activityDot?: boolean;
   onRename?: (name: string) => void;
 }) {
@@ -213,18 +219,22 @@ export function ChatHeadPill({ bot, avatar, privacy, onToggle, switcher = false,
     const selected = tab.threadId === active;
     const task = tab.draft ? undefined : tasks.get(tab.threadId);
     const at = task ? threadRecency(task) : 0;
+    const mark = <ThreadMark tab={tab} needs={task ? threadNeeds(task) : null} />;
     return {
       key: `thread:${tab.threadId}`, label: tabTitle(tab), title: tabTitle(tab), checked: selected,
       value: at ? threadUpdatedLabel(at, now) : undefined,
-      trailing: selected ? <span className="flex items-center gap-2"><ThreadMark tab={tab} /><Check size={16} aria-hidden="true" /></span> : <ThreadMark tab={tab} />,
+      trailing: selected ? <span className="flex items-center gap-2">{mark}<Check size={16} aria-hidden="true" /></span> : mark,
       onSelect: () => { if (!selected) dispatch({ type: "switchTask", botId: bot.id, threadId: tab.threadId }); },
       rowIntent: readAheadIntent(bot.id, tab.threadId),
     };
   };
   const folders = new Map(bot.projects?.map((folder) => [folder.id, { name: folder.name, items: [] as SidebarMenuItem[] }]));
   const unfiled: SidebarMenuItem[] = [];
-  for (const tab of tabs) (folders.get(tasks.get(tab.threadId)?.projectId ?? "")?.items ?? unfiled).push(itemFor(tab));
-  // Conversations outside any folder lead under one heading; a folder is named only once a conversation here is in it,
+  for (const tab of tabs) {
+    const folder = tab.threadId === bot.mainThreadId ? undefined : folders.get(tasks.get(tab.threadId)?.projectId ?? "");
+    (folder?.items ?? unfiled).push(itemFor(tab));
+  }
+  // The main conversation and those outside any folder lead under one heading; a folder is named only once a conversation here is in it,
   // so a bot without folders keeps its plain list.
   if (unfiled[0]) unfiled[0].heading = t("botPanel.conversations.title");
   const items: SidebarMenuItem[] = [...unfiled];
@@ -233,6 +243,10 @@ export function ChatHeadPill({ bot, avatar, privacy, onToggle, switcher = false,
     folder.items[0]!.heading = folder.name;
     items.push(...folder.items);
   }
+  items.push({ key: "all-threads", separatorBefore: true, label: t("chat.allConversations"), icon: <Search size={16} />, chevron: true, onSelect: () => {
+    searchThreadsNext(bot.id);
+    openBotSettings(dispatch, "overview", { page: "threads" });
+  } });
   const pinnable = canWrite && current && !current.draft && !bot.switchingTo && !isPlaceId(bot.id) ? current : undefined;
   if (pinnable) {
     items.push({ key: "pin-thread", separatorBefore: true, label: t(pinnable.pinned ? "chat.unpinThread" : "chat.pinThread"),

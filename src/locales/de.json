@@ -2,6 +2,7 @@
   "native.voice.missing": "Diktat gestoppt. Aktiviere in den Einstellungen den erweiterten Modus. Wähle dann in den Spracheinstellungen eine andere Erkennung.",
   "settings.voice.external": "{engine} (verknüpfter Ordner)",
   "grokMove.connector.title": "MausBot MCP",
+  "chat.allConversations": "Alle Chats und Suche",
   "chat.draftBlock.title": "Entwurf",
   "chat.draftBlock.edited": "Bearbeitet",
   "chat.draftBlock.copy": "Kopieren",
