@@ -446,6 +446,8 @@ export class BotBox {
 
   enabled(): boolean { return this.runner !== null; }
 
+  requiresIsolation(): boolean { return this.required; }
+
   overlapsServerData(realPath: string): boolean {
     const configured = this.runner?.setup.dataDir;
     if (configured === undefined) return false;

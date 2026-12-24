@@ -493,8 +493,8 @@ describe("spawnCli goes through the box", () => {
     await waitForExit(spawnIt("openmausbot"), 10_000);
     expect(readFileSync(marker, "utf8").trim()).toBe("ran");
     rmSync(marker);
-    await waitForExit(spawnIt("bot", false), 10_000);
-    expect(existsSync(marker)).toBe(true);
+    expect(() => spawnIt("bot", false)).toThrow(/required bot sandbox cannot be bypassed/);
+    expect(existsSync(marker)).toBe(false);
     await botBox.stop();
   });
 });
