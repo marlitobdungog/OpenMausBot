@@ -29,6 +29,7 @@ import { t } from "@/lib/i18n";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { BotPanel } from "./bot-panel/PanelShell";
 import { LivesOnLine } from "./LivesOn";
+import { ThreadsPage } from "./bot-panel/Conversations";
 import { LibraryTab } from "./bot-panel/LibraryTab";
 import { BOT_PANEL_ID, sidePanelCls, useSidePanelLeave } from "./bot-panel/side-panel";
 import { edgeShown, readEdgePull } from "@/lib/edge-pull";
@@ -114,7 +115,8 @@ export function BotSettingsDialog({ bot, overlay = false }: {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
     // Pulled in from the window's edge, or kept open there, it leaves the keyboard where the person is typing.
-    if (!edgeShown(readEdgePull(), "right")) dialog?.focus();
+    // A field inside that asked for the keyboard, such as the thread search, keeps it.
+    if (!edgeShown(readEdgePull(), "right") && !dialog?.contains(document.activeElement)) dialog?.focus();
 
     const onKey = (event: KeyboardEvent) => {
       const nested = dialog?.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]');
@@ -178,6 +180,8 @@ export function BotSettingsDialog({ bot, overlay = false }: {
         );
       case "library":
         return <LibraryTab bot={bot} />;
+      case "threads":
+        return <ThreadsPage bot={bot} />;
       case "routines":
         return <RoutinesSection bot={bot} routines={derived.botRoutines} runs={state.routineRuns} />;
       case "access":

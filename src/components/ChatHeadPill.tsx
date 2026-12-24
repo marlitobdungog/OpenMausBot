@@ -245,7 +245,7 @@ export function ChatHeadPill({ bot, avatar, privacy, onToggle, switcher = false,
   }
   items.push({ key: "all-threads", separatorBefore: true, label: t("chat.allConversations"), icon: <Search size={16} />, chevron: true, onSelect: () => {
     searchThreadsNext(bot.id);
-    openBotSettings(dispatch, "overview", { page: "threads" });
+    openBotSettings(dispatch, "threads");
   } });
   const pinnable = canWrite && current && !current.draft && !bot.switchingTo && !isPlaceId(bot.id) ? current : undefined;
   if (pinnable) {

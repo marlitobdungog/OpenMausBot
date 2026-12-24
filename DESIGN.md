@@ -50,8 +50,16 @@ where they belong instead of adding new places.
   place in the header as tabs, with the plus at their end. With it off, Simple
   mode's pill opens a bot's threads in a menu under it once it has two, with
   New thread as the menu's last row.
-- **No count badges and no "needs you" summaries** above the sidebar list or
-  in the header. A status mark on the row it belongs to is fine.
+- **One "Needs you" section, and no other summary** above the sidebar list or
+  in the header. Off a team it sits under Search, folded, with a count: open
+  approvals, questions, sign-ins and passwords only, each opening its chat at
+  the message. It goes when nothing waits. Everything else is an unread dot on
+  its row, and a waiting bot's row carries only the mark on its face. A team
+  keeps the Inbox instead.
+- **One row per bot.** In Advanced mode a bot's chats are in the chat header's
+  menu, not under its row, unless the person turned **Show threads** on. Group
+  chats start folded, Everyone first, with a mark on the heading while one
+  inside waits or is unread.
 - **Settings for one bot live in its bot panel.** App-wide settings live in
   Settings. Don't add a second home for the same setting.
 - **No new settings.** No new global settings, toggles or hidden flags. Make
@@ -209,7 +217,7 @@ element's job and never a pixel value:
 - **A room is a feed of its threads** (no switch; a home older than 0.1.181,
   which lacks the feed's routes, keeps the single transcript). Each row is a
   thread's first line, its reply count, who replied and when; a row, a room
-  thread opened from anywhere, and an Inbox line open their thread in a panel
+  thread opened from anywhere, and a Needs you or Inbox line open their thread in a panel
   beside the chat (`ForkPanel`), never by moving the room's current thread,
   which is everyone's. Returning from the sidebar reopens the thread that person
   last viewed in the room on this device. Closing the panel leaves just the feed
@@ -226,7 +234,7 @@ element's job and never a pixel value:
   words, so the feed is masked under it. Below 768px the room is today's single
   transcript.
 - **The sidebar stays open beside a side panel** while the chat keeps 440px:
-  from 1040px with a 320px panel (a room, Simple's inbox, Notifications), from
+  from 1040px with a 320px panel (a room, a team's Simple inbox, Notifications), from
   1280px with a wider one. Narrower, it folds to its avatars.
 - **Simple's bot panel never moves the sidebar.** Opening or closing it leaves
   the sidebar's width and its pinned bots exactly as they were. The chat makes

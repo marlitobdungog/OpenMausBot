@@ -82,6 +82,7 @@ const SECTION_TARGET: Record<BotSettingsSection, PanelTarget> = {
   skills: { tab: "details", page: "skills" },
   memory: { tab: "details", page: "memory" },
   library: { tab: "library" },
+  threads: { tab: "details", page: "threads" },
   routines: { tab: "details", page: "routines" },
   access: { tab: "details", page: "settings", anchor: "computer", popup: "where" },
   model: { tab: "details", page: "settings", anchor: "model", popup: "model" },

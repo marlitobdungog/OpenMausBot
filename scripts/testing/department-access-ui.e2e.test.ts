@@ -213,7 +213,7 @@ const ROWS = `[...document.querySelectorAll('[data-section], [data-sidebar-group
     expect(await app.evaluate<string[]>(ROWS), "nothing moved").toEqual(before);
     expect(await app.evaluate<boolean>(`Boolean(document.querySelector('[data-sidebar-group-row="${salesGroup.id}"]'))`), "made but still unused: out of the list again").toBe(false);
     expect((await look(`[data-sidebar-group-row="${everyone.id}"]`)).icon).toBe(stand.everyone.icon);
-    expect(await sidebar()).not.toMatch(/Group chats/);
+    expect(await sidebar()).toMatch(/Group chats\s+Everyone/);
     await app.pictures("02-sidebar-after-opening");
 
     // The people: only who is in the department, and one field that suggests the Organization's other members.

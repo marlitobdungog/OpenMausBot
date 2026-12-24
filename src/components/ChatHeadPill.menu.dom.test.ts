@@ -158,7 +158,7 @@ describe("the pill's conversations menu", () => {
     act(() => trigger().click());
     expect(q('[data-menu-key="all-threads"]')!.textContent).toBe("All chats and search");
     act(() => q('[data-menu-key="all-threads"]')!.click());
-    expect(sent().map((action) => action.type)).toEqual(["toggleSettings"]);
+    expect(sent()).toEqual([{ type: "toggleSettings", open: true, section: "threads" }]);
   });
 
   it("starts a new thread from the menu's last row, which a view-only person does not get", () => {

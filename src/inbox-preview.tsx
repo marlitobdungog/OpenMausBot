@@ -7,6 +7,7 @@ import type { InboxRow, InboxView } from "../shared/inbox";
 import { inboxGroup } from "../shared/inbox-reason";
 import { InboxPanel } from "@/components/inbox/InboxPanel";
 import { SidebarInboxRow } from "@/components/SidebarInboxRow";
+import { SidebarNeedsYou } from "@/components/SidebarNeedsYou";
 import { loadLocale } from "@/lib/i18n";
 import { setAdvancedMode } from "@/lib/interface-mode";
 import { applySkinChoice, SKIN_IDS, type SkinId } from "@/lib/skins";
@@ -88,12 +89,12 @@ openInbox(params.get("reading") ? { reading: params.get("reading")! } : {});
 if (team) setTeamPeople({ people: [{ email: "cleo@acme.test", name: "Cleo", role: "owner", you: true }, { ...BEN, role: "member" }], me: { email: "cleo@acme.test", name: "Cleo", role: "owner", you: true }, admin: true, needsYou: [] });
 
 function Gallery() {
-  const state: AppState = { ...initialState, bots, selectedId: "scout", connected: true };
+  const state: AppState = { ...initialState, config: (team ? { team: { id: "acme" } } : {}) as AppState["config"], bots, selectedId: "scout", connected: true };
   const value = { state, dispatch: () => {}, flushBotPatches: async () => null, refreshInstances: async () => {}, refreshModels: async () => {} };
   return (
     <StoreContext.Provider value={value}>
       <div className="flex h-dvh w-full overflow-hidden bg-app text-ink">
-        <nav className="w-[260px] shrink-0 border-e border-hairline/40 bg-panel pt-3 max-md:hidden"><SidebarInboxRow icons={false} large running={false} /></nav>
+        <nav className="w-[260px] shrink-0 border-e border-hairline/40 bg-panel pt-3 max-md:hidden"><SidebarNeedsYou density="comfortable" /><SidebarInboxRow icons={false} large running={false} /></nav>
         <main className="min-w-0 flex-1" />
         <InboxPanel />
       </div>

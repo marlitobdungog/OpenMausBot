@@ -14,6 +14,9 @@ switching and Stop can be exercised without a real provider or account.
 
 ## Check the real UI
 
+These steps are in Advanced mode. A bot is one row there: turn **Settings →
+Appearance → Show threads** on for the steps that expand a bot's thread list.
+
 1. Expand Pepper and open Triage Gmail. Confirm its conversation and model.
 2. Send a message, then select Triage iCloud and send another. Both sidebar
    rows should show Working. Changing the selection must not move messages.
@@ -57,26 +60,23 @@ switching and Stop can be exercised without a real provider or account.
     expanding the thread tree. Its separate chevron controls the tree. Repeat
     in Comfortable, Compact, and the Icons view (history is in the header in
     Icons view).
-12. In **Settings → Appearance**, turn **Show threads** off. Bot trees, folder
-    creation, the bot context menu's new-thread actions, and **All threads**
-    disappear; the selected transcript, model, queues, and running jobs remain.
-    Group/channel histories are unchanged. Background working, queued, unread,
-    and waiting conversations remain reachable through activity-only controls.
-    The header stays uncluttered; **Other activity** appears below it only when
-    there is sibling activity, including when the sidebar is closed. Open a
-    sibling from its activity entry, then click the bot's row: it returns to
-    the bot's main thread (the one you set as main, else its oldest open
-    conversation), not to the conversation you last wrote in. Open another
-    bot, let a reply land in the sibling it was left on, and check that the
-    sibling has its own activity entry under that bot. Follow a notification,
-    a thread chip or a search hit to a third thread of that bot: the sibling
-    keeps its unread entry, and the third thread is read once open. An
-    `openmausbot://bot/<id>` link opens the main thread. A row or tile with a
-    mark on it opens the thread the mark is about (waiting on you, then unread,
-    then work under way, a thread another bot opened included); a second click
-    returns to the main thread.
-13. Stop a running job through its activity entry while a sibling is queued;
-    verify only the chosen job stops and the queued message starts normally.
+12. In **Settings → Appearance**, turn **Show threads** off, as a new install has
+    it. Bot trees, folder creation, the bot context menu's new-thread actions,
+    and **All threads** disappear; the selected transcript, model, queues, and
+    running jobs remain. Working, queued, unread and waiting conversations stay
+    reachable from the chat header's menu, which lists the bot's chats with the
+    main one first and a mark on each that waits or is unread. **All chats and
+    search** there opens **Threads** in the bot's panel with the cursor in its
+    search. A row or tile with a mark on it opens the thread the mark is about
+    (waiting on you, then unread, then work under way, a thread another bot
+    opened included); otherwise it opens the conversation last used. Follow a
+    notification, a thread chip or a search hit to a third thread of a bot: an
+    unread sibling keeps its mark, and the third thread is read once open.
+    In Simple mode, a second click on the row returns to the bot's main thread
+    (the one you set as main, else its oldest open conversation), and an
+    `openmausbot://bot/<id>` link opens it.
+13. Open a running job from the header's menu and stop it while a sibling is
+    queued; verify only the chosen job stops and the queued message starts normally.
     Reload and confirm Show threads remains off. Turn it back on to recover
     all histories/folders. Also toggle off/on without reloading and check that
     folder disclosure state survives. Check the Appearance switch in a narrow
@@ -93,7 +93,7 @@ switching and Stop can be exercised without a real provider or account.
     returns. Timed snoozes also return when due without a new server snapshot.
     Pinned, selected, unread, queued, and working threads remain reachable.
     Snooze is a display preference, not a pause or cancellation of work.
-16. Open the **Inbox** row, then **Active Threads** in its panel, while a channel is working. Its entry should name
+16. On a team, open the **Inbox** row, then **Active Threads** in its panel, while a channel is working. Its entry should name
     the channel and open that channel's exact thread, not a member's direct
     chat. Direct-chat and channel activity can appear together.
 17. In compact/quiet rows, idle message previews disappear but working,

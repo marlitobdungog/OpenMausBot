@@ -460,7 +460,7 @@ export type BotSettingsSection =
   | "memory"
   | "library"
   | "routines"
-  | "access" | "vault"
+  | "access" | "vault" | "threads"
   | "model"
   | "permissions"
   | "voice"

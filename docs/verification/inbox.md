@@ -17,7 +17,17 @@ left behind reaches the owner labelled, with its news kept away.
 pnpm exec vitest run server/place-inbox.e2e.test.ts
 ```
 
-## The panel
+## Needs you, off a team
+
+Off a team the sidebar has no Inbox row or panel. `src/components/SidebarNeedsYou.dom.test.ts` checks the section that takes
+their place: folded at first with its count, remembered once unfolded, only what still waits on the person, a line opening its
+chat at the message, and nothing drawn when nothing waits or on a team.
+
+```sh
+pnpm exec vitest run src/components/SidebarNeedsYou.dom.test.ts
+```
+
+## The panel, on a team
 
 `src/components/inbox/InboxReading.dom.test.ts` drives the panel as a tab: its count and close, three-line rows with a
 question's choices and the recommended one marked, the search, a line read in full with "n of m" and its steps, the bot's
