@@ -53,6 +53,18 @@ afterEach(() => {
 });
 
 describe("container images", () => {
+  it("ships only the pinned Docker client for the server's SSH transport", () => {
+    const server = chain("server");
+    const docker = (step: Step) => step.op === "COPY" && step.args.includes("--from=docker:");
+    expect(server.filter(docker).map(step => step.args)).toEqual([
+      expect.stringMatching(/^--from=docker:\d+\.\d+\.\d+-cli@sha256:[a-f0-9]{64} \/usr\/local\/bin\/docker \/usr\/local\/bin\/docker$/),
+    ]);
+    expect(chain("cloud-home").some(docker)).toBe(false);
+    const user = server.findLastIndex(step => step.op === "USER");
+    expect(server[user]?.args).toBe("maus");
+    expect(server.slice(user + 1).some(step => step.op === "RUN" && step.args.includes("docker --version") && step.args.includes("ssh -V"))).toBe(true);
+  });
+
   it("gives the self-hosted server the bots' sandbox and says it is a server; the Cloud home keeps its own role", () => {
     const server = chain("server");
     const cloud = chain("cloud-home");

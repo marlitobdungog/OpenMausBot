@@ -259,12 +259,15 @@ RUN apt-get update \
 # Optional engine CLIs baked into the image (space-separated npm packages).
 ARG ENGINES="@github/copilot"
 RUN if [ -n "$ENGINES" ]; then HOME=/tmp/omb-build-home npm install -g --no-audit --no-fund $ENGINES && rm -rf /tmp/omb-build-home /tmp/node-compile-cache; fi
+COPY --from=docker:29.5.3-cli@sha256:11e1133c30f3ceb73c6bdc7dfb78b3f9ed8e8e0d1d0400e91c5ec2eb240bf2ff /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=build --chown=maus:maus /src/dist-native/duckdb/target ./duckdb
 COPY --from=build --chown=maus:maus /src/dist-server ./dist-server
 COPY --from=build --chown=maus:maus /src/dist ./dist
 COPY --from=build --chown=maus:maus /src/skills ./skills
 # `docker compose exec omb openmausbot pair`: the commands the CLI prints start the same way.
 RUN printf '#!/bin/sh\nexec node /app/dist-server/openmausbot.js "$@"\n' > /usr/local/bin/openmausbot && chmod 0755 /usr/local/bin/openmausbot
+USER maus
+RUN test "$(id -un)" = maus && docker --version && ssh -V && ! command -v dockerd && test ! -e /var/run/docker.sock
 # OMB_SERVER_IMAGE=1: this container is a server, never someone's own computer,
 # so the server tries the bots' sandbox at start (server/bot-box/detect.ts).
 # The installer's compose.box.yaml makes it required (OMB_BOT_BOX=required).
@@ -273,7 +276,6 @@ ENV HOME=/data \
     OMB_CLI_PREFIX="docker compose exec omb openmausbot" \
     OMB_SERVER_IMAGE=1
 VOLUME ["/data"]
-USER maus
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD curl -sf http://127.0.0.1:8799/api/health | grep -q openmausbot || exit 1
 # The launcher runs dist-server/index.js and starts it again when it asks to
