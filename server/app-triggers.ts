@@ -402,8 +402,9 @@ export class AppTriggerManager {
     return publicTrigger(trigger);
   }
 
+  /** The chat the person chose for its results; without one, a run reports in the main chat, wherever it reported before. */
   private resultsThreadId(trigger: AppTrigger): string | undefined {
-    const id = trigger.preferredThreadId ?? trigger.lastReportedThreadId;
+    const id = trigger.preferredThreadId;
     return id && this.options.canChooseEventThread?.(trigger.botId, id) ? id : undefined;
   }
 

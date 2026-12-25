@@ -1,6 +1,6 @@
-// Where an automation's runs report: the chat a routine chose, else the bot's main chat; every outside event, into a
-// chat of its own. On a Cloud home a chat the owner writes in never gets words they did not choose, so a Mac they lend
-// stays theirs there: a routine someone else wrote reports into a chat of its own too.
+// Where an automation's runs report: the chat a routine or an event trigger chose, else the bot's main chat. On a Cloud
+// home a chat the owner writes in never gets words they did not choose, so a Mac they lend stays theirs there: every
+// outside event, and a routine someone else wrote, reports into a chat of its own.
 import { CLOUD_OUTSIDE_KEY } from "./cloud-sharing.ts";
 import type { Routine, RoutineRun } from "./routines.ts";
 import { threadTitleFrom, type Message, type Store, type TaskRecord } from "./store.ts";
@@ -78,6 +78,8 @@ export function createAutomationDestinations(deps: AutomationDestinationDeps) {
     event({ webhookId, webhookName, botId }: { webhookId: string; webhookName: string; botId: string; eventSource?: "app" | "wait"; waitSetBy?: "owner" | "person" }): string | undefined {
       const bot = store.bot(botId);
       if (!bot || bot.hidden) return undefined;
+      const main = cloud ? undefined : deps.mainThread(bot.id);
+      if (main) return main;
       const history = deps.runs().filter((run) => run.webhookId === webhookId && run.botId === botId);
       const earlier = (!cloud ? lastPostedThread(history, webhookId, botId) : undefined) ?? history.find((run) => run.resultsThreadId)?.resultsThreadId;
       const kept = earlier ? store.taskByThread(botId, earlier) : undefined;

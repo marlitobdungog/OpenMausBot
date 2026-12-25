@@ -4,7 +4,7 @@ import { createAutomationDestinations, type AutomationDestinationDeps } from "./
 import { CLOUD_OUTSIDE_KEY } from "./cloud-sharing.ts";
 import type { Routine } from "./routines.ts";
 
-function world(writer: string, cloud = true, earlier: ReturnType<AutomationDestinationDeps["runs"]> = []) {
+function world(writer: string, cloud = true, earlier: ReturnType<AutomationDestinationDeps["runs"]> = [], main: string | null = "main") {
   const tasks = new Map([["person-chat", { threadId: "person-chat", title: "Person" }], ["hook-chat", { threadId: "hook-chat", title: "Hook · Results" }]]);
   const opened: Array<[string, string]> = [];
   let made = 0;
@@ -14,7 +14,7 @@ function world(writer: string, cloud = true, earlier: ReturnType<AutomationDesti
     messagesFor: () => [],
     taskByThread: (_botId: string, threadId: string) => tasks.get(threadId),
   } as unknown as AutomationDestinationDeps["store"];
-  const destinations = createAutomationDestinations({ store, mainThread: () => "main", runs: () => earlier,
+  const destinations = createAutomationDestinations({ store, mainThread: () => main ?? undefined, runs: () => earlier,
     cloud: cloud ? { owner: "owner", opener: () => writer, reportFromOthers: () => false, opened: (threadId, person) => { opened.push([threadId, person]); } } : null });
   return { destinations, opened, tasks };
 }
@@ -64,19 +64,21 @@ describe("where an automation reports on a Cloud", () => {
 describe("where an outside event reports on a desktop or self-hosted home", () => {
   const event = { webhookId: "w", webhookName: "Hook", botId: "bot" };
 
-  it("opens a chat of its own instead of piling into the main chat", () => {
+  it("reports in the bot's main chat, like a routine", () => {
     const w = world("owner", false);
+    expect(w.destinations.event(event)).toBe("main");
+    expect(w.tasks.has("made-1")).toBe(false);
+  });
+
+  it("moves an existing trigger off the results chat it had", () => {
+    const report = { state: "posted" as const, threadId: "hook-chat", messageId: "message" };
+    const w = world("owner", false, [{ routineId: "w", webhookId: "w", botId: "bot", resultsThreadId: "hook-chat", report }]);
+    expect(w.destinations.event(event)).toBe("main");
+  });
+
+  it("opens a results chat when the bot has no main chat", () => {
+    const w = world("owner", false, [], null);
     expect(w.destinations.event(event)).toBe("made-1");
     expect(w.tasks.get("made-1")).toMatchObject({ title: "Hook · Results" });
-  });
-
-  it("keeps using that chat for the webhook's later runs", () => {
-    const w = world("owner", false, [{ routineId: "w", webhookId: "w", botId: "bot", resultsThreadId: "hook-chat" }]);
-    expect(w.destinations.event(event)).toBe("hook-chat");
-  });
-
-  it("moves off a person's chat that an older run reported into", () => {
-    const w = world("owner", false, [{ routineId: "w", webhookId: "w", botId: "bot", resultsThreadId: "person-chat" }]);
-    expect(w.destinations.event(event)).toBe("made-1");
   });
 });

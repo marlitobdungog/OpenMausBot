@@ -90,9 +90,11 @@ describe("AppTriggerManager", () => {
     const reloaded = manager(options);
     expect(reloaded.snapshot().triggers[0]).toMatchObject({ lastReportedThreadId: "orders" });
     expect(reloaded.snapshot().triggers[0]?.preferredThreadId).toBeUndefined();
-    await reloaded.runNow(saved.id);
+    const other = await gmailTrigger(reloaded, { from: "acme.com", subject: "invoice" });
+    reloaded.rememberReport(other.id, "bot-1", "orders");
+    await reloaded.runNow(other.id);
     await drain(reloaded);
-    expect(runsOf(saved.id).every((run) => run.resultsThreadId === "orders")).toBe(true);
+    expect(runsOf(other.id).map((run) => run.resultsThreadId), "no chosen chat: the run's default applies").toEqual([undefined]);
   });
 
   it("rejects a concurrent duplicate before one event can queue two runs", async () => {
