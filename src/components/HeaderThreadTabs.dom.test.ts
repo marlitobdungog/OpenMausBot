@@ -71,9 +71,9 @@ describe("thread tab strip", () => {
     expect(document.querySelector("[data-entering]")).toBeNull();
   });
 
-  it("lists pinned threads first, then by recent use, with the open one selected", () => {
+  it("lists the main thread, then pinned ones, then by recent use, with the open one selected", () => {
     render(kiwi(FIVE, "launch"));
-    expect(tabs().map((element) => element.querySelector("[data-tab-label] > span")?.textContent)).toEqual(["Launch plan", "Weekly sales", "Invoice for Acme", "Berlin trip", "Call notes"]);
+    expect(tabs().map((element) => element.querySelector("[data-tab-label] > span")?.textContent)).toEqual(["Weekly sales", "Launch plan", "Invoice for Acme", "Berlin trip", "Call notes"]);
     expect(tab("Launch plan").getAttribute("aria-selected")).toBe("true");
     expect(tab("Weekly sales").querySelector('[aria-label="Working"]')).not.toBeNull();
     expect(tab("Launch plan").querySelector('[aria-label="Pinned"]')).not.toBeNull();

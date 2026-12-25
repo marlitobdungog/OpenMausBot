@@ -24,9 +24,9 @@ describe("window preferences", () => {
     expect(await windowPrefValues()).toMatchObject({ "general.sendKey": "mod-enter", "general.notificationSounds": false, "appearance.pinnedCircles": true });
   });
 
-  it("reports threads as Simple shows them: off until the person turns them on, though Advanced's unset default is on", async () => {
+  it("reports thread lists as off until the person turns them on, in Simple and Advanced", async () => {
     values.set("omb-advanced-mode", "1");
-    expect((await windowPrefValues())["appearance.showThreads"]).toBe(true);
+    expect((await windowPrefValues())["appearance.showThreads"]).toBe(false);
     values.set("omb-advanced-mode", "0");
     expect((await windowPrefValues())["appearance.showThreads"]).toBe(false);
     applyWindowPref({ kind: "window-pref", id: "appearance.showThreads", value: true });

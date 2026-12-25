@@ -50,11 +50,15 @@ export function DefaultGroupRow({ kind, section, memberIds, draw, onOpened }: {
   return <div data-default-group={kind === "team" ? "team" : section}>{draw(standIn, (newThread) => void open(newThread))}</div>;
 }
 
-/** "Everyone" before anyone opened it: once there are team bots. It seats only the bots everyone sees (server/default-groups.ts). */
-export function TeamHubDefaultRow({ bots, sections, draw, onOpened }: { bots: Bot[]; sections?: string[]; draw: DefaultGroupRowDraw; onOpened?: () => void }) {
-  const teamBots = bots.filter((b) => !b.hidden && !b.defaultBot);
-  if (teamBots.length === 0 || ((sections?.length ?? 0) === 0 && teamBots.length < 2)) return null;
-  return <DefaultGroupRow kind="team" memberIds={teamBots.filter((bot) => (bot.visibility ?? "everyone") === "everyone").map((bot) => bot.id)} draw={draw} onOpened={onOpened} />;
+const teamHubBots = (bots: readonly Bot[]) => bots.filter((b) => !b.hidden && !b.defaultBot);
+
+/** Whether "Everyone" has a row before anyone opened it: once there are team bots. */
+export const teamHubOffered = (bots: readonly Bot[], sections?: readonly string[]): boolean =>
+  teamHubBots(bots).length >= ((sections?.length ?? 0) === 0 ? 2 : 1);
+
+/** "Everyone" before anyone opened it. It seats only the bots everyone sees (server/default-groups.ts). */
+export function TeamHubDefaultRow({ bots, draw, onOpened }: { bots: Bot[]; draw: DefaultGroupRowDraw; onOpened?: () => void }) {
+  return <DefaultGroupRow kind="team" memberIds={teamHubBots(bots).filter((bot) => (bot.visibility ?? "everyone") === "everyone").map((bot) => bot.id)} draw={draw} onOpened={onOpened} />;
 }
 
 /** The bots a department's group will hold: the department's own, never a hidden bot or a person's default bot. */

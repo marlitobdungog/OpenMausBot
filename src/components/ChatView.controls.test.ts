@@ -159,7 +159,7 @@ describe("the Simple header", () => {
       for (const gone of ["data-chathead-switch", "data-chathead-threads"]) expect(pill, gone).not.toContain(gone);
       // The pill's menu lists the bot's conversations, then pinning and archiving the open side one, a new one and the bot panel.
       const switcher = fixture.menus.find((menu) => menu.ariaLabel === "Conversations")!;
-      expect(switcher.items.map((item) => item.key)).toEqual(busyElsewhere.tasks!.map((task) => `thread:${task.threadId}`).concat("pin-thread", "archive-thread", "new-thread", "about"));
+      expect(switcher.items.map((item) => item.key)).toEqual(["thread:other", ...bot.tasks!.map((task) => `thread:${task.threadId}`)].concat("all-threads", "pin-thread", "archive-thread", "new-thread", "about"));
       expect(switcher.items[0]!.heading).toBe("Conversations");
       // The one real button beside the (mocked) menu is the face, which opens the bot panel.
       expect(identity.match(/<(button|a)[\s>]/g)).toHaveLength(1);
@@ -180,14 +180,11 @@ describe("the Simple header", () => {
     } finally {
       fixture.advanced = true;
     }
-    fixture.showThreads = false;
     const advanced = renderToStaticMarkup(createElement(ChatView, { bot: busyElsewhere }));
     expect(advanced, "Advanced draws the same pill").toContain("data-chathead-avatar");
-    expect(advanced).not.toContain("data-chathead-elsewhere");
-    expect(advanced).toContain("data-background-activity");
-    expect(advanced).toContain("data-chathead-back");
+    expect(advanced).toContain("data-chathead-elsewhere");
+    expect(advanced).not.toContain("data-background-activity");
     expect(advanced).toContain("data-chathead-role");
-    fixture.showThreads = true;
   });
 
   it("opens the bot panel from the pill's menu", () => {

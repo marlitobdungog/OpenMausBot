@@ -7,7 +7,7 @@ import { PinnedBotRoster } from "./PinnedCircleThreads";
 import type { BotRowProps } from "./Sidebar";
 
 const prefs = vi.hoisted(() => ({ showThreads: true }));
-vi.mock("@/lib/thread-preferences", () => ({ useShowThreads: () => prefs.showThreads }));
+vi.mock("@/lib/thread-preferences", () => ({ useShowThreads: () => prefs.showThreads, useThreadLists: () => prefs.showThreads }));
 vi.mock("./Avatar", () => ({ BotAvatar: () => null }));
 vi.mock("./Sidebar", () => ({ BotListItem: () => null, BotThreadList: () => null }));
 

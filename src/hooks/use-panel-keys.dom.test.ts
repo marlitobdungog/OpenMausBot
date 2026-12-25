@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { closeInbox, currentInboxPanel, setInboxSupport } from "@/state/inbox";
-import { initialState, StoreContext, type Action } from "@/state/store";
+import { initialState, StoreContext, type Action, type AppState } from "@/state/store";
 import { usePanelKeys } from "./use-panel-keys";
 
 let container: HTMLDivElement, root: Root;
@@ -25,9 +25,10 @@ function Host({ notifications }: { notifications: boolean }) {
   return createElement("textarea", { "data-composer": "" });
 }
 
-async function show(notifications = true) {
+const TEAM = { team: { id: "acme" } } as unknown as AppState["config"];
+async function show(notifications = true, config: AppState["config"] = TEAM) {
   const dispatch = vi.fn<(action: Action) => void>();
-  const value = { state: initialState, dispatch, flushBotPatches: async () => null, refreshInstances: async () => {}, refreshModels: async () => {} };
+  const value = { state: { ...initialState, config }, dispatch, flushBotPatches: async () => null, refreshInstances: async () => {}, refreshModels: async () => {} };
   await act(async () => root.render(createElement(StoreContext.Provider, { value }, createElement(Host, { notifications }))));
   return dispatch;
 }
@@ -44,6 +45,12 @@ it("opens the Inbox and closes it again, from the composer too", async () => {
   expect(opening.defaultPrevented).toBe(true);
   expect(currentInboxPanel().open).toBe(true);
   await press("E");
+  expect(currentInboxPanel().open).toBe(false);
+});
+
+it("leaves the Inbox key alone off a team, where there is no Inbox", async () => {
+  await show(true, {} as AppState["config"]);
+  expect((await press("E")).defaultPrevented).toBe(false);
   expect(currentInboxPanel().open).toBe(false);
 });
 

@@ -51,21 +51,21 @@ describe("the pill's conversations menu", () => {
     expect(q("[role=menu]")).toBeNull();
   });
 
-  it("opens on a click, never on hover, into a menu under the pill: pinned first, the open one checked", () => {
+  it("opens on a click, never on hover, into a menu under the pill: the main one first, then pinned, the open one checked", () => {
     render(pepper(THREADS, "launch"));
     act(() => { trigger().dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
     expect(q("[role=menu]")).toBeNull();
     act(() => trigger().click());
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(q("[role=menu]")!.getAttribute("aria-label")).toBe("Conversations");
-    expect(rows().map((row) => row.title)).toEqual(["Launch plan", "Weekly sales", "Berlin trip"]);
-    expect(rows().map((row) => row.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
-    expect(rows()[1]!.querySelector('[aria-label="Working"]')).not.toBeNull();
-    expect(rows()[0]!.querySelector('[aria-label="Pinned"]')).not.toBeNull();
+    expect(rows().map((row) => row.title)).toEqual(["Weekly sales", "Launch plan", "Berlin trip"]);
+    expect(rows().map((row) => row.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
+    expect(rows()[0]!.querySelector('[aria-label="Working"]')).not.toBeNull();
+    expect(rows()[1]!.querySelector('[aria-label="Pinned"]')).not.toBeNull();
     expect(rows()[2]!.textContent).toMatch(/ago|yesterday|\//);
   });
 
-  it("names a folder only beside its threads; threads outside a folder lead under Conversations", () => {
+  it("names a folder only beside its threads; the main thread and threads outside a folder lead under Conversations", () => {
     const bot = pepper([
       task("sales", "Weekly sales", 5, { projectId: "work" }),
       task("launch", "Launch plan", 1, { pinned: true, projectId: "work" }),
@@ -76,12 +76,12 @@ describe("the pill's conversations menu", () => {
     render(bot);
     act(() => trigger().click());
     expect(rows().map((row) => [row.previousElementSibling?.textContent, row.title])).toEqual([
-      ["Conversations", "Shopping"], ["Travel", "Berlin trip"], ["Work", "Launch plan"], [undefined, "Weekly sales"],
+      ["Conversations", "Weekly sales"], [undefined, "Shopping"], ["Travel", "Berlin trip"], ["Work", "Launch plan"],
     ]);
     expect(document.body.textContent).not.toContain("No folder");
     const keys = [...document.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"));
     expect(keys.slice(-3), "Archive for the open thread, New conversation and About, after every folder").toEqual(["archive-thread", "new-thread", "about"]);
-    act(() => rows()[0]!.click());
+    act(() => rows()[1]!.click());
     expect(sent()).toEqual([{ type: "switchTask", botId: "pepper", threadId: "loose" }]);
   });
 
@@ -90,7 +90,7 @@ describe("the pill's conversations menu", () => {
     bot.projects = [{ id: "travel", name: "Travel" }];
     render(bot);
     act(() => trigger().click());
-    expect(rows().map((row) => row.title)).toEqual(["Launch plan", "Weekly sales", "Berlin trip"]);
+    expect(rows().map((row) => row.title)).toEqual(["Weekly sales", "Launch plan", "Berlin trip"]);
     expect(rows().map((row) => row.previousElementSibling?.textContent)).toEqual(["Conversations", undefined, undefined]);
   });
 
@@ -101,7 +101,7 @@ describe("the pill's conversations menu", () => {
     expect(sent()).toEqual([{ type: "switchTask", botId: "pepper", threadId: "trip" }]);
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
     act(() => trigger().click());
-    act(() => rows()[0]!.click());
+    act(() => rows()[1]!.click());
     expect(sent()).toHaveLength(1);
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
   });
@@ -128,7 +128,7 @@ describe("the pill's conversations menu", () => {
     act(() => { trigger().dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })); });
     expect(document.activeElement).toBe(trigger());
     press("ArrowDown");
-    expect(document.activeElement).toBe(rows()[1]);
+    expect(document.activeElement).toBe(rows()[0]);
   });
 
   it("stays in reach while the bot panel is open, the face pressed, and the menu still lands on the open thread", async () => {
@@ -140,7 +140,25 @@ describe("the pill's conversations menu", () => {
     act(() => trigger().focus());
     act(() => trigger().click());
     await nextFrame();
-    expect(document.activeElement).toBe(rows()[1]);
+    expect(document.activeElement).toBe(rows()[0]);
+  });
+
+  it("marks each conversation that waits for an answer or holds an unread reply", () => {
+    render(pepper([task("sales", "Weekly sales", 5), task("ask", "Send the invoice", 4, { activity: "waiting-on-you" }), task("reply", "Berlin trip", 3, { unread: true }),
+      task("run", "Morning report", 6, { unread: true, routineRunId: "r" })], "sales"));
+    act(() => trigger().click());
+    expect(rows().map((row) => row.title)).toEqual(["Weekly sales", "Send the invoice", "Berlin trip"]);
+    expect(rows()[1]!.querySelector('[data-testid="waiting-dot"]')).not.toBeNull();
+    expect(rows()[2]!.querySelector('[aria-label="Unread"]')).not.toBeNull();
+    expect(rows()[0]!.querySelector('[data-testid="waiting-dot"], [aria-label="Unread"]')).toBeNull();
+  });
+
+  it("opens every conversation of the bot, archived ones too, in the bot panel, ready to search", () => {
+    render(pepper(THREADS, "launch"));
+    act(() => trigger().click());
+    expect(q('[data-menu-key="all-threads"]')!.textContent).toBe("All chats and search");
+    act(() => q('[data-menu-key="all-threads"]')!.click());
+    expect(sent()).toEqual([{ type: "toggleSettings", open: true, section: "threads" }]);
   });
 
   it("starts a new thread from the menu's last row, which a view-only person does not get", () => {
@@ -185,10 +203,10 @@ describe("the pill's conversations menu", () => {
     render(pepper(threads, "launch"));
     act(() => trigger().click());
     const order = rows().map((row) => row.dataset.menuKey!.replace("thread:", ""));
-    expect(order).toEqual(["launch", "sales", "brief", "trip"]);
+    expect(order).toEqual(["sales", "launch", "brief", "trip"]);
     press("Escape");
     const visited: string[] = [];
-    let open = order[0]!;
+    let open = "launch";
     for (let step = 0; step < order.length; step += 1) {
       act(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", ctrlKey: true, bubbles: true, cancelable: true })); });
       const action = sent().at(-1) as Extract<Action, { type: "switchTask" }>;
@@ -196,7 +214,7 @@ describe("the pill's conversations menu", () => {
       visited.push(open);
       render(pepper(threads, open));
     }
-    expect(visited).toEqual([...order.slice(1), order[0]]);
+    expect(visited).toEqual(["brief", "trip", "sales", "launch"]);
   });
 
   it("lets the menu button shrink inside the pill down to the face, three letters and the chevron; tooltips keep both names", () => {
@@ -270,11 +288,11 @@ describe("the pill's conversations menu", () => {
     }
   });
 
-  it("keeps the menu for a bot with one thread: that thread, Pin, New conversation and About", () => {
+  it("keeps the menu for a bot with one thread: that thread, all of them with a search, Pin, New conversation and About", () => {
     render(pepper([task("sales", "Weekly sales", 5)], "sales"));
     expect(q("[data-chathead-conversation]")).toBeNull();
     act(() => trigger().click());
-    expect([...document.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["thread:sales", "pin-thread", "new-thread", "about"]);
+    expect([...document.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["thread:sales", "all-threads", "pin-thread", "new-thread", "about"]);
     act(() => q('[data-menu-key="about"]')!.click());
     expect(onToggle).toHaveBeenCalledOnce();
   });

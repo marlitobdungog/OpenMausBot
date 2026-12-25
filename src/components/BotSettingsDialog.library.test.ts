@@ -37,7 +37,8 @@ describe("Advanced bot settings", () => {
     const root = createRoot(host);
     await act(async () => root.render(dialog()));
     expect(host.querySelector('[data-bot-settings-section="library"] [data-panel-page]')).toBeNull();
-    for (const section of ["memory", "skills", "access"]) {
+    expect(host.querySelector('[data-bot-settings-section="threads"]')).not.toBeNull();
+    for (const section of ["threads", "memory", "skills", "access"]) {
       fixture.dispatch.mockClear();
       await act(async () => host.querySelector<HTMLButtonElement>(`[data-bot-settings-section="${section}"] > button`)!.click());
       expect(fixture.dispatch).toHaveBeenCalledWith({ type: "toggleSettings", open: true, section });

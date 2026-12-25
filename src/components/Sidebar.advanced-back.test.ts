@@ -22,6 +22,7 @@ vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? nul
 const { settleInterfaceMode } = await import("@/lib/new-look");
 settleInterfaceMode();
 const { readAdvancedMode, setAdvancedMode } = await import("@/lib/interface-mode");
+const { setShowThreads } = await import("@/lib/thread-preferences");
 const { Sidebar } = await import("./Sidebar");
 const { BotEditorStore, initialState } = await import("@/state/store");
 const { setLocale, t } = await import("@/lib/i18n");
@@ -47,7 +48,6 @@ async function draw() {
 }
 // Simple mode's hover list carries the same name as the tree's disclosure, so the tree's is the one that is not the list's.
 const expand = () => document.querySelector<HTMLButtonElement>(`button[aria-label="${t("task.expandNamed", { name: "Atlas" })}"]:not([data-bot-threads-fold])`);
-const peek = () => document.querySelector('[data-bot-threads-fold="atlas"]');
 const folder = () => document.querySelector('[data-sidebar-folder-row="taxes"]');
 
 beforeAll(() => {
@@ -67,9 +67,12 @@ beforeEach(() => setEdgePin("left", true));
 afterEach(() => closeEdges());
 
 describe("thread folders after Advanced mode comes back", () => {
-  it("shows a browser put back on Advanced its thread folders, threads being on by default", async () => {
+  it("keeps a browser put back on Advanced to one row per bot, and lists threads once they are turned on", async () => {
     expect(readAdvancedMode()).toBe(true);
     expect(stored.has("omb-show-threads")).toBe(false);
+    await draw();
+    expect(expand(), "one row").toBeNull();
+    flushSync(() => setShowThreads(true));
     await draw();
     expect(folder(), "folded until opened").toBeNull();
     flushSync(() => expand()!.click());
@@ -83,10 +86,8 @@ describe("thread folders after Advanced mode comes back", () => {
     await draw();
     expect(folder()).toBeNull();
     expect(expand()).toBeNull();
-    expect(peek(), "the chevron unfolds the threads under the row instead").not.toBeNull();
     flushSync(() => setAdvancedMode(true));
     await draw();
-    expect(peek()).toBeNull();
     expect(folder()?.textContent).toContain("Taxes");
   });
 });

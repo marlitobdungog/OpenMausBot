@@ -72,22 +72,23 @@ afterEach(() => {
 describe("sidebar header", () => {
   const collapse = /aria-label="(Collapse sidebar to avatars|Expand sidebar)"|data-sidebar-edge-toggle/;
 
-  it.each(["comfortable", "icons"] as const)("keeps the Inbox and add, and no button collapses or expands it, at %s density in Advanced mode", (density) => {
+  it.each(["comfortable", "icons"] as const)("keeps add, with no Inbox off a team, and no button collapses or expands it, at %s density in Advanced mode", (density) => {
     fixture.density = density;
     const html = render();
-    expect(html).toContain('aria-label="Inbox"');
+    expect(html).not.toContain('aria-label="Inbox"');
     expect(html).not.toContain('aria-label="Active Threads"');
     expect(html).toContain('aria-label="New or share"');
     expect(html).not.toMatch(collapse);
   });
 
-  it.each(["comfortable", "icons"] as const)("keeps the Inbox and add, no activity menu and no collapse button in Simple mode at %s density: its edge is dragged instead", (density) => {
+  it.each(["comfortable", "icons"] as const)("keeps add, no Inbox off a team, no activity menu and no collapse button in Simple mode at %s density: its edge is dragged instead", (density) => {
     fixture.advanced = false;
     fixture.density = density;
     const html = render();
-    // The rail of faces carries neither: they come with the sidebar it pulls in.
-    if (density === "comfortable") { expect(html).toContain('aria-label="Inbox"'); expect(html).toContain('aria-label="New or share"'); }
-    else { expect(html).not.toContain('aria-label="Inbox"'); expect(html).not.toContain('aria-label="New or share"'); }
+    // The rail of faces carries no add: it comes with the sidebar it pulls in.
+    if (density === "comfortable") expect(html).toContain('aria-label="New or share"');
+    else expect(html).not.toContain('aria-label="New or share"');
+    expect(html).not.toContain('aria-label="Inbox"');
     expect(html).not.toContain('aria-label="Active Threads"');
     expect(html).not.toMatch(collapse);
     expect(html, "the edge that is dragged, open or as avatars, so the avatars are never a dead end").toMatch(/role="separator" aria-label="Resize sidebar"/);
@@ -149,7 +150,7 @@ describe("sidebar top row", () => {
     expect(html.match(/Switch server:/g)).toHaveLength(1);
   });
 
-  it.each(["mac-inset", "win-caption"] as const)("in Simple mode on %s leads with the search pill, with round Inbox and a filled + at its right end: no drag region, no server pill, nothing on the edge", (windowChrome) => {
+  it.each(["mac-inset", "win-caption"] as const)("in Simple mode on %s leads with the search pill, with a round + at its right end: no drag region, no server pill, nothing on the edge", (windowChrome) => {
     fixture.advanced = false;
     fixture.windowChrome = windowChrome;
     desktop();
@@ -165,12 +166,11 @@ describe("sidebar top row", () => {
     expect(lights).toBe(-1);
     expect(buttons).toBeGreaterThan(slot);
     expect(classesOf(row, "data-sidebar-top-buttons")).toEqual(expect.arrayContaining(["shrink-0", "gap-2"]));
-    expect(row.slice(buttons).match(/<button(?![^>]*data-keep-open)/g), "Keep open, then Inbox and +").toHaveLength(2);
+    expect(row.slice(buttons).match(/<button(?![^>]*data-keep-open)/g), "Keep open, then +").toHaveLength(1);
     expect(row.slice(buttons)).toMatch(/^[^>]*>\s*<button type="button" data-keep-open="left"/);
-    expect(row).toMatch(/data-sidebar-inbox="0"[^>]*aria-label="Inbox"[^>]*class="[^"]*\bsize-8\b[^"]*\brounded-full\b[^"]*\bbg-composer\b/);
-    expect(html.match(/data-sidebar-inbox/g), "the round button stands in for the Inbox row").toHaveLength(1);
+    expect(html).not.toContain("data-sidebar-inbox");
     expect(row).not.toContain("data-sidebar-search-toggle");
-    expect(html, "New is neutral like Inbox, not a filled button").toMatch(/aria-label="New or share" class="[^"]*\bsize-8\b[^"]*\brounded-full\b[^"]*\bbg-composer\b/);
+    expect(html, "New is neutral, not a filled button").toMatch(/aria-label="New or share" class="[^"]*\bsize-8\b[^"]*\brounded-full\b[^"]*\bbg-composer\b/);
     expect(html).not.toMatch(/aria-label="New or share" class="[^"]*\bbg-accent\b/);
     expect(html).not.toContain("data-sidebar-edge-toggle");
     expect(html).not.toContain('title="Active Threads"');
@@ -225,7 +225,7 @@ describe("sidebar top row", () => {
     expect(row).toMatch(/^data-sidebar-top-row="simple"/);
     expect(classesOf(row, "data-sidebar-top-row")).toEqual(expect.arrayContaining(["h-[60px]", "items-center", "py-3"]));
     const round = [...row.matchAll(/<button(?![^>]*data-keep-open)[^>]*class="([^"]*)"/g)].map((match) => match[1].split(" "));
-    expect(round.map((classes) => classes.find((name) => /^size-\d+$/.test(name))), "the rail's button, then Back, Forward, Inbox and +").toEqual(["size-9", "size-8", "size-8", "size-8", "size-8"]);
+    expect(round.map((classes) => classes.find((name) => /^size-\d+$/.test(name))), "the rail's button, then Back, Forward and +").toEqual(["size-9", "size-8", "size-8", "size-8"]);
     expect(row, "no room beside the traffic lights: the pill takes its own line under the row").not.toContain("data-sidebar-search-pill");
     expect(html.slice(html.indexOf('aria-label="New or share"'))).toMatch(/<div class="px-4 pb-2"><div data-sidebar-search-pill="true"/);
     expect(row).toMatch(/data-rail-toggle/);

@@ -9,7 +9,7 @@ vi.mock("@/lib/interface-mode", async (original) => ({
   ...await original<typeof import("@/lib/interface-mode")>(),
   useAdvancedMode: () => fixture.advanced,
 }));
-vi.mock("@/lib/thread-preferences", () => ({ useShowThreads: () => fixture.showThreads, useThreadsChosenOn: () => false }));
+vi.mock("@/lib/thread-preferences", () => ({ useShowThreads: () => fixture.showThreads, useThreadLists: () => fixture.showThreads, useThreadsChosenOn: () => false }));
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => fixture.admin }));
 vi.mock("./DesktopCapabilities", () => ({ useDesktopCapabilities: () => ({}) }));
 vi.mock("react-dom", () => ({ createPortal: (node: ReactNode) => node }));
@@ -82,7 +82,7 @@ describe("bot-first sidebar", () => {
     if (advanced) expect(botMarkup).not.toContain(expected); else expect(botMarkup).toContain(expected);
     expect(botMarkup).not.toContain(other);
     const groupMarkup = renderToStaticMarkup(createElement(GroupListItem, { group, density: "comfortable", onMenu: vi.fn() }));
-    expect(groupMarkup).toContain(expected);
+    if (advanced) expect(groupMarkup).not.toContain(expected); else expect(groupMarkup).toContain(expected);
     expect(groupMarkup).not.toContain(other);
   });
 
@@ -350,7 +350,7 @@ describe("bot-first sidebar", () => {
     { advanced: false, density: "icons", slot: "size-9", spacing: ["h-[54px]", "justify-center"] },
     { advanced: true, density: "icons", slot: "size-12", spacing: ["justify-center", "px-1", "py-1.5"] },
     { advanced: true, density: "comfortable", slot: "size-8", spacing: ["gap-2", "py-1.5", "ps-6", "pe-9"] },
-  ] as const)("sizes group chat rows in $density density (advanced $advanced), names at 14/20 medium and previews at 13/18", ({ advanced, density, slot, spacing }) => {
+  ] as const)("sizes group chat rows in $density density (advanced $advanced), names at 14/20 medium and Simple's previews at 13/18", ({ advanced, density, slot, spacing }) => {
     fixture.advanced = advanced;
     const group: Group = { id: "room", threadId: "room-thread", name: "Launch", memberIds: [bot.id], messages: [], defaultResponder: { kind: "mentions" }, bulletin: "", description: "Launch plans", unread: false, createdAt: 1 };
     let tree: ReactNode;
@@ -360,7 +360,8 @@ describe("bot-first sidebar", () => {
     expect(String(row.props.className).split(" ")).toEqual(expect.arrayContaining([...spacing]));
     expect(markup).toMatch(new RegExp(`data-room-mark="" class="[^"]*\\b${slot}\\b[^"]*"><svg[^>]*width="16" height="16"`));
     expect(markup).toContain("truncate text-[14px] font-medium leading-5 text-ink");
-    expect(markup).toContain("truncate text-[13px] leading-[18px] text-ink-secondary");
+    if (advanced) expect(markup).not.toContain("Launch plans");
+    else expect(markup).toContain("truncate text-[13px] leading-[18px] text-ink-secondary");
   });
 
   it("keeps the queued dot small", () => {
@@ -426,7 +427,7 @@ describe("bot-first sidebar", () => {
     if (density !== "icons") expect(markup).toContain('aria-label="Expand Atlas threads" aria-expanded="false"');
   });
 
-  it.each(densities)("with Advanced threads off, hides thread browsing and creation but keeps attention accessible in %s density", (density) => {
+  it.each(densities)("with Advanced threads off, keeps a bot to its one row, marked as waiting, in %s density", (density) => {
     fixture.advanced = true;
     fixture.showThreads = false;
     const markup = renderToStaticMarkup(createElement(BotListItem, rowProps(density)));
@@ -438,10 +439,9 @@ describe("bot-first sidebar", () => {
     expect(markup).not.toContain("New folder");
     expect(markup).not.toContain("Expand Atlas threads");
     expect(markup).toContain('data-testid="waiting-dot"');
-    for (const id of ["approval", "working", "queued", "unread"]) expect(markup).toContain(`data-sidebar-activity-row="${id}"`);
-    expect(markup).toContain('aria-label="Atlas: Review permission · Waiting for you…"');
-    expect(markup).toContain('aria-label="Atlas: Next job · Queued"');
-    expect(markup).toContain('aria-label="Atlas: Finished reply · Unread"');
+    if (density === "comfortable") expect(markup).toContain('data-testid="unread-dot"');
+    expect(markup).not.toContain("data-sidebar-activity-row");
+    if (density === "comfortable") expect(markup, "the ! says it").not.toContain(">Waiting for you");
   });
 
   it("removes child controls and portals from a retained hidden folder list", () => {
@@ -697,7 +697,7 @@ describe("activity-only escape hatch", () => {
     expect(markup).toContain('data-sidebar-activity-row="unread"');
   });
 
-  it("offers a running routine's thread under its bot in both modes, also beside an open thread tree, and drops it once the run ends", () => {
+  it("offers a running routine's thread under its bot in Simple mode and beside Advanced's thread lists, and drops it once the run ends", () => {
     const runner: Bot = { ...bot, unread: false, threadId: "main", tasks: [
       { threadId: "main", title: "Main chat", createdAt: 1 },
       { threadId: "run", title: "Morning report", createdAt: 2, routineRunId: "run-1", busy: true, activity: "working" },
@@ -708,7 +708,7 @@ describe("activity-only escape hatch", () => {
     for (const showThreads of [false, true]) for (const advanced of [false, true]) {
       fixture.showThreads = showThreads;
       fixture.advanced = advanced;
-      expect(rows(runner)).toBe(1);
+      expect(rows(runner)).toBe(advanced && !showThreads ? 0 : 1);
       expect(rows(ended)).toBe(0);
       if (showThreads) expect(rows(runner, "Main")).toBe(1);
     }
@@ -723,7 +723,7 @@ describe("activity-only escape hatch", () => {
       const markup = renderToStaticMarkup(createElement(BotListItem, rowProps("comfortable", left)));
       return ["left-behind", "main-chat"].filter((threadId) => markup.includes(`data-sidebar-activity-row="${threadId}"`));
     };
-    fixture.advanced = true;
+    fixture.advanced = false;
     fixture.showThreads = false;
     expect(rows()).toEqual(["left-behind"]);
     fixture.state.selectedId = left.id;

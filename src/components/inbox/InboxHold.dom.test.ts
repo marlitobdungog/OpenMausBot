@@ -38,7 +38,7 @@ const render = (state: AppState, child: ReactElement) => act(async () => {
   root.render(createElement(StoreContext.Provider,
     { value: { state, dispatch: vi.fn(), flushBotPatches: vi.fn(), refreshInstances: vi.fn(), refreshModels: vi.fn() } as never }, child));
 });
-const mount = (child: ReactElement) => render({ ...initialState, bots: [reporter] } as AppState, child);
+const mount = (child: ReactElement) => render({ ...initialState, config: { team: { id: "acme" } }, bots: [reporter] } as unknown as AppState, child);
 /** The store as it stands after the person moved: `chat` is the conversation open in the main window. */
 const mountIn = (chat: string, child: ReactElement) =>
   render({ ...initialState, activeView: "chat", selectedId: reporter.id, bots: [{ ...reporter, threadId: chat }] } as AppState, child);

@@ -50,9 +50,10 @@ const placeView = (rows: InboxRow[]): InboxView => ({ botId: null, threadId: nul
 let root: Root;
 const dispatch = vi.fn();
 const bot = (over: Partial<Bot>): Bot => ({ id: "eli", name: "Eli", threadId: "eli-main", tasks: [], ...over } as Bot);
-const mount = (child: ReactElement, bots: Bot[] = []) => act(async () => {
+const TEAM = { team: { id: "acme", name: "Acme" } } as unknown as AppState["config"];
+const mount = (child: ReactElement, bots: Bot[] = [], config: AppState["config"] = TEAM) => act(async () => {
   root.render(createElement(StoreContext.Provider,
-    { value: { state: { ...initialState, bots } as AppState, dispatch, flushBotPatches: vi.fn(), refreshInstances: vi.fn(), refreshModels: vi.fn() } as never }, child));
+    { value: { state: { ...initialState, bots, config } as AppState, dispatch, flushBotPatches: vi.fn(), refreshInstances: vi.fn(), refreshModels: vi.fn() } as never }, child));
 });
 const click = (selector: string) => act(async () => { document.querySelector<HTMLElement>(selector)!.click(); });
 const row = (props: Partial<Parameters<typeof SidebarInboxRow>[0]> = {}) => createElement(SidebarInboxRow, { icons: false, large: false, running: false, ...props });
@@ -94,6 +95,14 @@ describe("the Inbox row", () => {
     await mount(row());
     expect(inboxButton()!.getAttribute("aria-label")).toBe("Inbox");
     expect(document.querySelector("[data-inbox-count]")).toBeNull();
+  });
+
+  it("is a team's alone: off a team the sidebar has no Inbox", async () => {
+    setInboxView(placeView([approval]));
+    await mount(row(), [], {} as AppState["config"]);
+    expect(inboxButton()).toBeNull();
+    await mount(createElement(SidebarInboxButton, { className: "size-9", iconSize: 16, running: false }), [], {} as AppState["config"]);
+    expect(inboxButton()).toBeNull();
   });
 
   it("opens and closes the inbox, and shows a dot while a bot is at work", async () => {

@@ -1,6 +1,7 @@
 {
   "native.voice.missing": "หยุดการป้อนตามคำบอกแล้ว เปิดโหมดขั้นสูงในการตั้งค่า จากนั้นเปิดการตั้งค่าเสียงเพื่อเลือกตัวรู้จำอื่น",
   "settings.voice.external": "{engine} (โฟลเดอร์ที่เชื่อมโยง)",
+  "chat.allConversations": "แชททั้งหมดและค้นหา",
   "chat.draftBlock.title": "ฉบับร่าง",
   "chat.draftBlock.edited": "แก้ไขแล้ว",
   "chat.draftBlock.copy": "คัดลอก",

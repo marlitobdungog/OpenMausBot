@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { closeSync, existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import type { Readable, Writable } from "node:stream";
 import { basename, dirname, join, resolve } from "node:path";
-import { botBox, type WrappedSpawn } from "./bot-box/box.ts";
+import { botBox, BoxRequiredError, type WrappedSpawn } from "./bot-box/box.ts";
 import { type BoxRequest, isTurnProjectFolder } from "./bot-box/plan.ts";
 import { homeProgramsDistrusted, serverMayRunFrom, serverPath } from "./bot-box/program-trust.ts";
 import { engineMemory } from "./engine-memory.ts";
@@ -344,13 +344,19 @@ export type CliSpawnOptions = SpawnOptions & BoxSpawnOptions;
 
 /** The box for this spawn, or null when it runs as is. A spawn in an engine home has that home in place of HOME. */
 export function boxedSpawn(resolved: ResolvedSpawn, opts: CliSpawnOptions, owner: CliOwner, homed: HomedSpawn | null = null): WrappedSpawn | null {
+  const required = owner === "bot" && botBox.requiresIsolation();
+  if (required && (opts.box === false || (typeof opts.box === "object" && opts.box.net === "shared"))) {
+    throw new Error("The required bot sandbox cannot be bypassed. The bot's command was not run.");
+  }
   if (opts.box === false || (owner !== "bot" && !opts.box)) return null;
   const request = typeof opts.box === "object" ? opts.box : {};
   const home = homed ? { home: homed.home, shared: homed.shared, signInFolders: homed.signInFolders } : {};
   const threadId = engineHomes.thread(), conversationBot = engineHomes.bot();
   const cwd = typeof opts.cwd === "string" ? opts.cwd : undefined;
   const turn = projectFolderTurn(cwd);
-  return botBox.wrap({ command: resolved.command, args: resolved.args, cwd, env: opts.env ?? process.env, ...(threadId ? { threadId } : {}), ...(conversationBot ? { conversationBot } : {}), ...turn, ...request, ...home });
+  const wrapped = botBox.wrap({ command: resolved.command, args: resolved.args, cwd, env: opts.env ?? process.env, ...(threadId ? { threadId } : {}), ...(conversationBot ? { conversationBot } : {}), ...turn, ...request, ...home });
+  if (required && !wrapped) throw new BoxRequiredError(null);
+  return wrapped;
 }
 
 /** A configured project folder can lie inside another bot's folder, so a turn working there still needs its own bot's

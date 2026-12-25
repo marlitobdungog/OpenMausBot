@@ -13,6 +13,9 @@ export const CARD_ROWS = 3;
 
 export const rowsIn = (view: InboxView | null, tab: InboxTab): InboxRow[] => (view?.rows ?? []).filter((row) => row.tab === tab);
 
+/** The asks that wait on the person: approvals, questions, passwords and sign-ins, newest first. */
+export const needsYouRows = (view: InboxView | null): InboxRow[] => rowsIn(view, "needs-you").filter((row) => row.kind === "ask").sort((a, b) => b.at - a.at);
+
 /** The inbox as one list, newest first: what waits on the person and their news; a settled line is read from where it
  * came, not listed again, except the one the person has open, which keeps its place. */
 export const listedRows = (view: InboxView | null, held?: string | null): InboxRow[] =>

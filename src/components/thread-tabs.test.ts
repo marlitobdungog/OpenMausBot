@@ -28,13 +28,13 @@ describe("thread tabs", () => {
     const lead = { botId: "lead", name: "Lead", at: 1 };
     const tasks = [task("main", 1, { openedBy: lead }), task("steer", 3, { openedBy: lead }), task("gemini", 2, { openedBy: lead }), task("done", 4, { openedBy: lead, closedBy: lead })];
     const helper = bot(tasks, { threadId: "main", mainThreadId: "main" });
-    expect(threadTabs(helper).map((tab) => tab.threadId)).toEqual(["steer", "gemini", "main"]);
+    expect(threadTabs(helper).map((tab) => tab.threadId)).toEqual(["main", "steer", "gemini"]);
     expect(botShowsTabs(helper, null)).toBe(true);
   });
 
   it("keeps the main thread whoever opened it, even when another thread is on screen", () => {
     const tasks = [task("main", 1, { routineRunId: "r" }), task("other", 2)];
-    expect(threadTabs(bot(tasks, { threadId: "other", mainThreadId: "main" })).map((tab) => tab.threadId)).toEqual(["other", "main"]);
+    expect(threadTabs(bot(tasks, { threadId: "other", mainThreadId: "main" })).map((tab) => tab.threadId)).toEqual(["main", "other"]);
   });
 
   it("shows the strip only for two threads or more, the blank New thread chat counted", () => {

@@ -56,7 +56,7 @@ import { CloudAsleepStrip } from "@/components/CloudAsleepStrip";
 import { LiveConnectionStrip } from "@/components/LiveConnectionStrip";
 import { CloudSendStrip } from "@/components/CloudSendStrip";
 import { HomeLine } from "@/components/HomeLine";
-import { useTeamChats } from "@/state/team-chats";
+import { teamOfConfig, useTeamChats } from "@/state/team-chats";
 import { needsYouVersion, useTeamPeopleLoader } from "@/state/team-people";
 import { newChatBot } from "@/state/new-chat";
 import { useTeamPresence } from "@/state/team-presence";
@@ -151,7 +151,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   useEffect(() => { refreshPublishedApps(); }, []);
   const inboxReady = useInboxReady();
   const inboxPanel = useInboxPanel();
-  const inboxShown = inboxPanel.open && inboxReady;
+  const inboxShown = inboxPanel.open && inboxReady && Boolean(teamOfConfig(config));
   // A Switch AI pick lands once its stopped turn's chat is idle, wherever the person is by then.
   useAiSwitchKeeper({ bots, dispatch });
   const showThreads = useShowThreads();

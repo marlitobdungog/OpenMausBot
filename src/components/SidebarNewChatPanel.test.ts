@@ -19,7 +19,7 @@ vi.mock("@/state/store", async (importOriginal) => ({
     dispatch: fixture.dispatch,
   }),
 }));
-vi.mock("@/lib/thread-preferences", () => ({ useShowThreads: () => fixture.showThreads }));
+vi.mock("@/lib/thread-preferences", () => ({ useShowThreads: () => fixture.showThreads, useThreadLists: () => fixture.showThreads }));
 vi.mock("./Avatar", () => ({ BotAvatar: () => null }));
 
 import { SidebarNewChatPanel, newChatPanelMaxHeight, newChatPanelPlacement, newChatSubtext } from "./SidebarNewChatPanel";

@@ -14,7 +14,7 @@ import { LearnedSkillsSettings } from "./ShareLearnedSkillsSettings";
 import { effortLabel } from "./ModelPicker";
 import { EFFORT_LEVELS, isEffortLevel } from "../../shared/wire";
 import { setColorUserBubbles, useColorUserBubbles } from "@/lib/user-bubble-preference";
-import { setShowThreads, useShowThreadsChoice } from "@/lib/thread-preferences";
+import { setShowThreads, useThreadsChosenOn } from "@/lib/thread-preferences";
 import { setPinnedCircles, setUniversalPins, usePinnedCircles, useUniversalPins } from "@/lib/sidebar-preferences";
 import { parseSendKey, SEND_KEYS, sendKeyLabel, setSendKey, useSendKey } from "@/lib/send-key";
 import { alternateSendLabel, parseFollowUpDefault, setFollowUpDefault, useFollowUpDefault } from "@/lib/follow-up";
@@ -269,7 +269,7 @@ export function ColorUserBubblesRow({ simple = false }: { simple?: boolean }) {
 }
 
 export function ShowThreadsRow() {
-  const enabled = useShowThreadsChoice();
+  const enabled = useThreadsChosenOn();
   return (
     <SettingRow title={t("settings.threadDisplay.title")} subtitle={t("settings.threadDisplay.short")}>
       <Switch
