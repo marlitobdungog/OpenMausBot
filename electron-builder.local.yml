@@ -1,0 +1,10 @@
+extends: ./electron-builder.yml
+# A local fork must not subscribe to the public upstream auto-update feed.
+publish: null
+directories:
+  output: release/local-mac
+mac:
+  identity: "-"
+dmg:
+  sign: false
+  artifactName: OpenMausBot-${version}-${arch}-local.dmg
