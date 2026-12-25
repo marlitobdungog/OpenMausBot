@@ -27,6 +27,12 @@ chat at the message, and nothing drawn when nothing waits or on a team.
 pnpm exec vitest run src/components/SidebarNeedsYou.dom.test.ts
 ```
 
+With no Inbox to list it, a routine's result marks its bot's chat unread; a run that ends on `NOTHING NEW` does not.
+
+```sh
+pnpm exec vitest run server/automation-reports.test.ts server/routine-results.e2e.test.ts
+```
+
 ## The panel, on a team
 
 `src/components/inbox/InboxReading.dom.test.ts` drives the panel as a tab: its count and close, three-line rows with a

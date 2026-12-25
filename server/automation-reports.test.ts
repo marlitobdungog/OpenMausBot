@@ -98,7 +98,7 @@ describe("what the chat's own session reads", () => {
 });
 
 /** A real Store; the routine runs live in a stand-in for the RoutineManager, which keeps their report states. */
-function fixture(options: { threadLanguage?: (threadId: string) => string | undefined; notes?: Map<string, string> } = {}) {
+function fixture(options: { threadLanguage?: (threadId: string) => string | undefined; notes?: Map<string, string>; resultsUnread?: boolean } = {}) {
   const store = new Store(selection);
   const bot = store.createBot({ name: "Pepper" });
   const main = bot.threadId;
@@ -127,6 +127,7 @@ function fixture(options: { threadLanguage?: (threadId: string) => string | unde
     store, routines: () => manager, busy: (_botId, threadId) => busy.has(threadId),
     wrote: (_bot: BotRecord, threadId) => wrote.push(threadId),
     notify: (kind, _bot, threadId, detail, run) => { notified.push({ kind, threadId, detail }); notifiedRuns.push(run.id); notifiedLines.push(run.pushLine); },
+    ...(options.resultsUnread ? { resultsUnread: true } : {}),
     ...(options.threadLanguage ? { threadLanguage: options.threadLanguage } : {}),
     ...(options.notes ? { notes: { has: (runId: string) => options.notes!.has(runId), take: (runId: string) => { const note = options.notes!.get(runId) ?? null; options.notes!.delete(runId); return note; } } } : {}),
   });
@@ -166,7 +167,7 @@ describe("automation reports", () => {
     const run = f.finished("Acme replied about the order.");
     f.store.patchTask(f.bot.id, f.main, { unread: false });
     f.reports.runSettled(run, `turn-${run.id}`);
-    expect(f.store.taskByThread(f.bot.id, f.main)?.unread, "a report that needs nothing from the person leaves the chat out of To review").toBe(false);
+    expect(f.store.taskByThread(f.bot.id, f.main)?.unread, "on a team the Inbox lists a plain report, so the chat stays read").toBe(false);
     expect(f.lines()).toEqual([expect.objectContaining({
       role: "bot", kind: "text", text: "Acme replied about the order.",
       automation: { routineId: "routine-Inbox brief", runId: run.id, name: "Inbox brief", trigger: "schedule", executionThreadId: run.threadId, scheduledFor: run.scheduledFor },
@@ -176,6 +177,22 @@ describe("automation reports", () => {
     expect(f.notified).toEqual([{ kind: "done", threadId: f.main, detail: "Inbox brief: Acme replied about the order." }]);
     expect(f.notifiedRuns, "the notice knows which run it reports on").toEqual([run.id]);
     expect(f.store.messagesFor(f.main).some((message) => message.kind === "routine.run")).toBe(false);
+  });
+
+  it("marks the chat unread for a plain report where no Inbox lists it, and not for a run with nothing new", () => {
+    const f = fixture({ resultsUnread: true });
+    const unread = () => f.store.taskByThread(f.bot.id, f.main)?.unread;
+    f.store.patchTask(f.bot.id, f.main, { unread: false });
+    const quiet = f.finished("Checked 14 emails.\nNOTHING NEW");
+    f.reports.runSettled(quiet, `turn-${quiet.id}`);
+    expect(unread()).toBe(false);
+    const run = f.finished("Acme replied about the order.");
+    f.reports.runSettled(run, `turn-${run.id}`);
+    expect(unread()).toBe(true);
+    expect(f.store.taskByThread(f.bot.id, run.threadId!)?.unread, "the run's own conversation stays read").toBeFalsy();
+    f.store.patchTask(f.bot.id, f.main, { unread: false });
+    f.reports.runSettled(run, `turn-${run.id}`);
+    expect(unread(), "a report already read does not come back").toBe(false);
   });
 
   it("ends the person's own unread mark on the chat with a report, and keeps it through a run with nothing new", () => {
