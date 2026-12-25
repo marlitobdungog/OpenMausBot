@@ -54,6 +54,7 @@ export async function requestFileUpload(cfg: AppConfig, request: FileUploadReque
     method: "POST",
     headers: apiKey ? projectHeaders(apiKey, true) : { authorization: `Bearer ${broker!.token}`, "content-type": "application/json" },
     body: JSON.stringify(request),
+    redirect: "error",
     signal: AbortSignal.timeout(30_000),
   });
   if (broker && response.status === 404) throw new UploadServiceOutdatedError();
