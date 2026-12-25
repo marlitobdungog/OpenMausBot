@@ -38,7 +38,7 @@ export function readRunReply(text: string, attached = false): RunReply {
   return { quiet: false, text: [...lines.slice(0, at), lines[at]!.replace(NEEDS_INPUT, ""), ...lines.slice(at + 1)].join("\n").trim(), question };
 }
 
-/** A run puts its chat under To review only when the person is needed: it failed or was missed, waits on them (not on teammates), or ended on a question. */
+/** A run needs the person only when it failed or was missed, waits on them (not on teammates), or ended on a question. */
 export function routineRunNeedsReview(run: Pick<RoutineRun, "status" | "attention" | "output">, reply?: string): boolean {
   if (run.status === "failed" || run.status === "missed") return true;
   if (run.status === "waiting") return run.attention !== ROUTINE_HANDOFF_WAIT;
@@ -122,6 +122,8 @@ export interface AutomationReportDeps {
   wrote(bot: BotRecord, threadId: string): void;
   /** `run`: the routine run this notice reports on. */
   notify(kind: "done" | "question", bot: BotRecord, threadId: string, detail: string, run: RoutineRun): void;
+  /** Whether an ordinary result marks its chat unread: off a team, where no Inbox lists it. */
+  resultsUnread?: boolean;
   /** A run that delivers to the brief completed: its answer is the brief's to read. */
   brief?(run: RoutineRun, turnId?: string): void;
   /** The language a line in this conversation is written in (server/server-lines.ts); absent, English. */
@@ -368,7 +370,7 @@ export function createAutomationReports(deps: AutomationReportDeps) {
     }));
     deps.routines()?.noteReport(run.id, { state: "posted", threadId: target.threadId, messageId: (posted ?? copies[0]!).id });
     deps.wrote(target.bot, target.threadId);
-    if (line.kind === "failure" || asks || (!settled.has(run.id) && routineRunNeedsReview(run))) store.patchTask(target.bot.id, target.threadId, { unread: true });
+    if (line.kind === "failure" || asks || (!settled.has(run.id) && routineRunNeedsReview(run)) || (deps.resultsUnread && !recovered)) store.patchTask(target.bot.id, target.threadId, { unread: true });
     if (line.kind === "reply" && !recovered) deps.notify(asks ? "question" : "done", target.bot, target.threadId, `${run.routineName}: ${reply.question ?? (reply.text || widgets[0]?.text)}`, reply.question === undefined ? run : { ...run, pushLine: undefined });
     return true;
   };
