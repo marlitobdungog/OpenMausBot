@@ -133,8 +133,7 @@ const Bubble = memo(function Bubble({
   eagerAttachments = false,
   joinAbove = false,
   joinBelow = false,
-  timeBelow = false,
-  sourced = false,
+  timeBelow = false, sourced = false,
   workedFor,
   editing,
   pinned,
@@ -156,7 +155,6 @@ const Bubble = memo(function Bubble({
   joinAbove?: boolean;
   joinBelow?: boolean;
   timeBelow?: boolean;
-  /** The line under the row already gives its time and where it came from. */
   sourced?: boolean;
   /** Simple mode: how long the turn this answer ends took, for its tooltip. */
   workedFor?: number;
