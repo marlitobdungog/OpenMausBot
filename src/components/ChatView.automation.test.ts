@@ -48,7 +48,7 @@ async function draw(messages: Message[]) {
   flushSync(() => root.render(createElement(BotEditorStore, { value, children: createElement(ChatView, { bot }) })));
   await settle();
 }
-const caption = (runId: string) => document.querySelector<HTMLElement>(`[data-automation-caption="${runId}"]`);
+const source = (runId: string) => document.querySelector<HTMLElement>(`[data-automation-source="${runId}"]`);
 async function regenerateOffers(): Promise<string[]> {
   const found: string[] = [];
   for (const row of document.querySelectorAll("[data-mid]")) {
@@ -126,33 +126,32 @@ describe("an automation's line in the chat", () => {
 
   it("is the bot's own message under the automation's name, with its run one click away", async () => {
     await draw(transcript([{ id: "r1", parentId: "m2", role: "bot", kind: "text", text: "Acme replied about the order.", at: at(3), automation: line("run-1") }]));
-    const label = caption("run-1");
+    const label = source("run-1");
     expect(label?.textContent).toContain("Inbox brief");
-    expect(label?.querySelector("time")?.getAttribute("datetime")).toBe(new Date(at(0)).toISOString());
+    expect(label?.querySelector("time")?.getAttribute("datetime")).toBe(new Date(at(3)).toISOString());
+    expect(document.querySelectorAll('[data-mid="r1"] [data-message-time]')).toHaveLength(1);
     expect(document.querySelector('[data-mid="r1"]')?.textContent).toContain("Acme replied about the order.");
     const open = label?.querySelector<HTMLButtonElement>("button");
     expect(open?.textContent).toBe(t("chat.automation.openRun"));
     dispatch.mockClear();
     flushSync(() => open!.click());
     expect(dispatch).toHaveBeenCalledWith({ type: "switchTask", botId: "pepper", threadId: "run-1-thread" });
-    expect(caption("m2")).toBeNull();
+    expect(source("m2")).toBeNull();
   });
 
-  it("gives the routine header a scannable pill-and-divider boundary above the reply without tucking into the message before it", async () => {
-    await draw(transcript([{ id: "r1", parentId: "m2", role: "bot", kind: "text", text: "# Morning Summary\n\nAll systems normal.", at: at(3), automation: line("run-1") }]));
-    const label = caption("run-1")!;
-    expect(label.className).toContain("mt-2");
-    expect(label.className).not.toContain("text-[11px]");
-    expect(label.querySelector("[data-automation-rule]")?.getAttribute("aria-hidden")).toBe("true");
-    const badge = label.querySelector<HTMLElement>("[data-automation-badge]")!;
-    expect(badge.className).toContain("ui-chip");
-    expect(badge.className).toContain("bg-panel");
-    expect(badge.textContent).toContain("Inbox brief");
-    expect(badge.querySelector<HTMLElement>('[title="Inbox brief"]')?.textContent).toBe("Inbox brief");
-    const open = badge.querySelector<HTMLButtonElement>("button")!;
-    expect(open.className).toContain("motion-reduce:transition-none");
-    expect(open.className).toContain("focus-visible:outline-focus");
-    expect(document.querySelector('[data-mid="r1"]')?.hasAttribute("data-tuck")).toBe(false);
+  it("reads as an ordinary bot bubble, formatted or not, with its source on the line under it", async () => {
+    localStorage.setItem("omb-advanced-mode", "1");
+    try {
+      await draw(transcript([{ id: "r1", parentId: "m2", role: "bot", kind: "text", text: "# Morning Summary\n\nAll systems normal.", at: at(3), automation: line("run-1") }]));
+      const bubble = document.querySelector<HTMLElement>('[data-mid="r1"] [data-look="bot-bubble"]')!;
+      expect(bubble.classList.contains("bg-card")).toBe(true);
+      const label = source("run-1")!;
+      expect(bubble.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(label.querySelector('[title^="Inbox brief"]')?.textContent).toBe("Inbox brief");
+      expect(document.querySelector('[data-mid="r1"]')?.hasAttribute("data-tuck")).toBe(false);
+    } finally {
+      localStorage.removeItem("omb-advanced-mode");
+    }
   });
 
   it("says when the run needs the person or could not finish, and offers no run it cannot open", async () => {
@@ -160,9 +159,9 @@ describe("an automation's line in the chat", () => {
       { id: "r1", parentId: "m2", role: "bot", kind: "text", text: "Should I send it?", at: at(3), automation: line("run-1", { needsYou: true }) },
       { id: "r2", parentId: "r1", role: "bot", kind: "text", text: "This run didn't finish: signed out.", at: at(4), automation: line("run-gone", { failed: true }) },
     ]));
-    expect(caption("run-1")?.textContent).toContain(t("chat.automation.needsYou"));
-    expect(caption("run-gone")?.textContent).toContain(t("chat.automation.failed"));
-    expect(caption("run-gone")?.querySelector("button")).toBeNull();
+    expect(source("run-1")?.textContent).toContain(t("chat.automation.needsYou"));
+    expect(source("run-gone")?.textContent).toContain(t("chat.automation.failed"));
+    expect(source("run-gone")?.querySelector("button")).toBeNull();
   });
 
   it("never moves Regenerate onto an earlier request's answer when only a tagged teammate answered the latest", async () => {
@@ -185,12 +184,12 @@ describe("an automation's line in the chat", () => {
   it("stops saying the run needs the person once the copy is answered, or once they wrote after the question", async () => {
     const question = { title: "Your bot has a question", subtitle: "Which account?", options: ["Work", "Home"], requestId: "ask-1", requestType: "question" as const };
     await draw(transcript([{ id: "c1", parentId: "m2", role: "bot", kind: "options", at: at(3), automation: line("run-1", { needsYou: true }), card: { ...question, answered: "answer" } }]));
-    expect(caption("run-1")?.textContent).not.toContain(t("chat.automation.needsYou"));
+    expect(source("run-1")?.textContent).not.toContain(t("chat.automation.needsYou"));
     await draw(transcript([
       { id: "r1", parentId: "m2", role: "bot", kind: "text", text: "Should I send it?", at: at(3), automation: line("run-1", { needsYou: true }) },
       { id: "u1", parentId: "r1", role: "user", kind: "text", text: "Yes, send it.", at: at(4) },
     ]));
-    expect(caption("run-1")?.textContent).not.toContain(t("chat.automation.needsYou"));
+    expect(source("run-1")?.textContent).not.toContain(t("chat.automation.needsYou"));
   });
 
   it("keeps saying a named sign-in needs the person, whatever they write, until the server settles it", async () => {
@@ -199,24 +198,24 @@ describe("an automation's line in the chat", () => {
       { id: "u1", parentId: "r1", role: "user", kind: "text", text: "Thanks.", at: at(4) },
     ]);
     await draw(named(true));
-    expect(caption("run-1")?.textContent).toContain(t("chat.automation.needsYou"));
+    expect(source("run-1")?.textContent).toContain(t("chat.automation.needsYou"));
     await draw(named(false));
-    expect(caption("run-1")?.textContent).not.toContain(t("chat.automation.needsYou"));
+    expect(source("run-1")?.textContent).not.toContain(t("chat.automation.needsYou"));
   });
 
-  it("puts one header over a report and the widget its run showed, and a header over a widget shown alone", async () => {
+  it("puts one source line under a report and none under the widget its run showed, and one under a widget shown alone", async () => {
     const card = (id: string, parentId: string): Message => ({
       id, parentId, role: "bot", kind: "widget", text: "Pick a time", at: at(4), automation: line("run-1", { copyOf: "shown-1" }),
       widget: { v: 1, root: { type: "Card", id: "n1", children: [{ type: "Text", id: "n2", value: "Pick a time" }] } },
     });
-    const headers = () => document.querySelectorAll('[data-automation-caption="run-1"]');
+    const sources = () => document.querySelectorAll('[data-automation-source="run-1"]');
     await draw(transcript([{ id: "r1", parentId: "m2", role: "bot", kind: "text", text: "Two tables are free.", at: at(3), automation: line("run-1") }, card("w1", "r1")]));
-    expect(headers()).toHaveLength(1);
-    expect(document.querySelector('[data-mid="r1"]')?.contains(headers()[0]!)).toBe(true);
+    expect(sources()).toHaveLength(1);
+    expect(document.querySelector('[data-mid="r1"]')?.contains(sources()[0]!)).toBe(true);
     await vi.waitFor(() => expect(document.querySelector('[data-mid="w1"]')?.textContent).toContain("Pick a time"));
     await draw(transcript([card("w1", "m2")]));
-    expect(headers()).toHaveLength(1);
-    expect(document.querySelector('[data-mid="w1"]')?.contains(headers()[0]!)).toBe(true);
+    expect(sources()).toHaveLength(1);
+    expect(document.querySelector('[data-mid="w1"]')?.contains(sources()[0]!)).toBe(true);
   });
 
   it("labels a copy of a card the run waits on the same way", async () => {
@@ -224,7 +223,7 @@ describe("an automation's line in the chat", () => {
       id: "c1", parentId: "m2", role: "bot", kind: "options", at: at(3), automation: line("run-1", { needsYou: true }),
       card: { title: "Your bot has a question", subtitle: "Which account should I check?", options: ["Work", "Home"], requestId: "ask-1", requestType: "question" },
     }]));
-    expect(caption("run-1")?.textContent).toContain("Inbox brief");
+    expect(source("run-1")?.textContent).toContain("Inbox brief");
     expect(document.querySelector('[data-mid="c1"]')?.textContent).toContain("Which account should I check?");
   });
 });

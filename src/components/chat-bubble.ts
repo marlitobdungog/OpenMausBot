@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { hasTable } from "@/lib/formatted-reply";
 import { failedTurnCause } from "@/lib/failed-turn";
 import { isStatusActivity } from "@/lib/activity-runs";
 import { isPlanStep } from "@/lib/task-plan";
@@ -27,17 +28,41 @@ export const SIMPLE_USER_BUBBLE = `${SIMPLE_BUBBLE_SHAPE} bg-bubble-user font-no
 /** At most 560 wide, 80% of the column, and 82px short of it (96% and 12px short on a phone), so a reply never meets the far edge. */
 export const SIMPLE_BUBBLE_MAX = "max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct),calc(100%-var(--chat-bubble-inset,82px)))]";
 
+/** Advanced mode's bubble text and corners, both sides. */
+export const ADVANCED_BUBBLE_SHAPE = "rounded-[18px] text-[15px] leading-relaxed";
+
+export const ADVANCED_BUBBLE_PADDING = "px-4 py-2.5";
+
+export const ADVANCED_BOT_BUBBLE = `bg-card ${ADVANCED_BUBBLE_PADDING} text-ink ${BOT_BUBBLE_FINISH}`;
+
+export const ADVANCED_USER_BUBBLE = `bg-bubble-user ${ADVANCED_BUBBLE_PADDING}`;
+
+const ADVANCED_BUBBLE_MAX = "max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))]";
+
+/** A reply with a table may use a card's width, so its columns show. */
+export function advancedBubbleMax(botText?: string): string {
+  return botText !== undefined && hasTable(botText) ? "max-w-[var(--chat-card-pct)]" : ADVANCED_BUBBLE_MAX;
+}
+
 /** A plain-text bot bubble drawn outside the transcript's own Bubble: a widget's text fallback or a row that failed. */
 export function plainBotBubble(simple: boolean): string {
   return simple
     ? cn("chat-text w-fit whitespace-pre-wrap", SIMPLE_BUBBLE_MAX, SIMPLE_BOT_BUBBLE)
-    : `chat-text w-fit max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))] rounded-2xl bg-card ${BOT_BUBBLE_FINISH} px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap text-ink`;
+    : cn("chat-text w-fit whitespace-pre-wrap", ADVANCED_BUBBLE_MAX, ADVANCED_BUBBLE_SHAPE, ADVANCED_BOT_BUBBLE);
 }
 
 /** Simple mode's transcript spaces rows 20px apart (ChatView's data-simple-rows); a row in the same group pulls up 8px, to 12px. */
 export const SIMPLE_STACKED = "-mt-2";
 
-/** Where a Simple bubble meets its group's neighbours. */
+/** Advanced mode's bubbles in one run sit 6px closer than its rows do. */
+export const ADVANCED_STACKED = "-mt-1.5";
+
+/** Advanced mode's extra space around the person's own run of bubbles. */
+export function advancedUserSpace(join: BubbleJoin): string {
+  return cn(!join.above && "mt-2", !join.below && "mb-2");
+}
+
+/** Where a bubble meets its group's neighbours. */
 export interface BubbleJoin {
   above: boolean;
   below: boolean;
