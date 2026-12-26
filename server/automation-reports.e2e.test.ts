@@ -353,7 +353,7 @@ it("hands the chat's own session the newest report of each automation, however m
   expect((await s.messages(s.main)).findLast((message) => message.role === "bot" && message.kind === "text")?.text).toBe("Sent.");
 }, 120_000);
 
-it("reports an outside event's run into a chat of its own, not the main chat", async () => {
+it("reports an outside event's run into the main chat, with no results chat of its own", async () => {
   const s = await server();
   s.script([{ key: "lead", match: ["Draft a follow-up"], reply: "Drafted a follow-up for Ada.", repeat: true }]);
   const { webhook, credential } = await s.api("POST", "/api/webhooks", { name: "Sales form leads", prompt: "Draft a follow-up for the lead.", botId: s.bot.id }, 201);
@@ -364,22 +364,21 @@ it("reports an outside event's run into a chat of its own, not the main chat", a
   await s.reported(runId, "posted");
   const done = await s.run(runId);
   expect(done).toMatchObject({ webhookId: webhook.id, triggerSource: "webhook" });
-  expect(done.resultsThreadId).not.toBe(s.main);
-  expect(await s.lines()).toEqual([]);
-  expect(await s.lines(done.resultsThreadId)).toEqual([expect.objectContaining({ text: "Drafted a follow-up for Ada.", automation: expect.objectContaining({ trigger: "webhook", name: "Sales form leads" }) })]);
+  expect(done.resultsThreadId).toBe(s.main);
+  expect(await s.lines()).toEqual([expect.objectContaining({ text: "Drafted a follow-up for Ada.", automation: expect.objectContaining({ trigger: "webhook", name: "Sales form leads" }) })]);
   expect(s.toldOnlyReplyLeaves("lead")).toBe(true);
   const leadNotices = s.notified().filter((notification) => notification.kind === "done" && notification.threadId === done.resultsThreadId);
   expect(leadNotices, "an outside event's run is not a scheduled report").toEqual([expect.objectContaining({ body: "Sales form leads: Drafted a follow-up for Ada." })]);
   expect(leadNotices[0]).not.toHaveProperty("routine");
   const saved = await s.savedBot();
   expect(saved.threadId).toBe(s.main);
-  expect(saved.tasks.find((task: any) => task.threadId === done.resultsThreadId)).toMatchObject({ title: "Sales form leads · Results" });
+  expect(saved.tasks.some((task: any) => task.title.endsWith("· Results"))).toBe(false);
   expect(saved.tasks.find((task: any) => task.threadId === done.threadId)).toMatchObject({ routineRunId: runId });
   const again = await fetch(credential.url, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": "lead-2" }, body: JSON.stringify({ lead: "Bo" }) });
   const { runId: second } = await again.json() as any;
   await s.settled(second);
   await s.reported(second, "posted");
-  expect(await s.run(second)).toMatchObject({ resultsThreadId: done.resultsThreadId });
+  expect(await s.run(second)).toMatchObject({ resultsThreadId: s.main });
   expect(existsSync(join(s.dataDir, "room-plan.json"))).toBe(true);
 }, 120_000);
 

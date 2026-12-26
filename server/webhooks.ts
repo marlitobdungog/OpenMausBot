@@ -844,7 +844,8 @@ export class WebhookManager {
     const admitted = this.admit(trigger, event, byPerson, now);
     if ("receipt" in admitted) return admitted.receipt;
     const { deliveryId } = admitted;
-    const choice = trigger.preferredThreadId ?? trigger.lastReportedThreadId;
+    // A run without a chosen chat reports in the main chat, wherever it reported before; a posted message keeps its chat.
+    const choice = trigger.preferredThreadId ?? (trigger.delivery === "post" ? trigger.lastReportedThreadId : undefined);
     const preferred = choice && this.options.canChooseEventThread?.(trigger.botId, choice) ? choice : undefined;
     if (trigger.delivery === "post") {
       // Never fall through to a task run.

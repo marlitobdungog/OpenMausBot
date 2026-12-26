@@ -105,7 +105,7 @@ describe("WebhookManager", () => {
     expect(reloaded.list()[0]?.lastReportedThreadId).toBe("weekly");
     reloaded.test(webhook.id, { id: "still-here" });
     if (delivery === "post") expect(h.posted.at(-1)?.threadId).toBe("weekly");
-    else expect(h.queued.at(-1)?.resultsThreadId).toBe("weekly");
+    else expect(h.queued.at(-1)?.resultsThreadId, "no chosen chat: the run's default applies").toBeUndefined();
     h.options.canChooseEventThread = () => false;
     restarted.test(webhook.id, { id: "two" });
     if (delivery === "post") expect(h.posted.at(-1)?.threadId).toBe("post-thread-1");
