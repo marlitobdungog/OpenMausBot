@@ -2,7 +2,7 @@ import { ArrowRight, Laptop, Loader2, Zap } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { routineDateTime } from "@/lib/routine-display";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { useShowThreads } from "@/lib/thread-preferences";
 import { liveCardKind } from "../../shared/live-approval";
@@ -148,8 +148,8 @@ export function RoutineRunRow({ message, botId }: { message: Message; botId: str
   );
 }
 
-/** Above a line an automation run wrote in a chat: which automation, when, and the way to its full run. */
-export function AutomationCaption({ message, line, botId }: { message: Message; line: AutomationLine; botId: string }) {
+/** Under a line an automation run wrote in a chat: when, which automation, and the way to its full run. */
+export function AutomationSource({ message, line, botId }: { message: Message; line: AutomationLine; botId: string }) {
   const store = useStoreRef();
   const showThreads = useShowThreads();
   const { canOpen, asking } = useStoreSelector((state) => ({
@@ -158,26 +158,26 @@ export function AutomationCaption({ message, line, botId }: { message: Message; 
       !state.bots.find((bot) => bot.id === botId)?.messages.some((later) => later.role === "user" && later.at > message.at)),
   }), sameFields);
   const tone = line.partial ? "text-warning" : line.failed ? "text-danger" : asking ? "text-warning" : "text-accent";
-  const chipBorder = line.partial || asking ? "border-warning/35" : line.failed ? "border-danger/35" : "border-hairline/60";
   return (
-    <div data-automation-caption={line.runId} className="mt-2 -mb-1 flex w-full min-w-0 items-center gap-2 text-[12px] leading-4 text-ink-secondary">
-      <span data-automation-badge className={cn("ui-chip gap-1.5 border bg-panel px-2.5 text-ink-secondary", chipBorder)}>
-        <Zap aria-hidden="true" size={12} className={cn("shrink-0", tone)} />
-        <span dir="auto" title={line.name} className="truncate font-medium text-ink">{line.name}</span>
-        <time className="shrink-0 text-ink-secondary" dateTime={new Date(line.scheduledFor).toISOString()}>· {formatTime(line.scheduledFor)}</time>
-        {(line.failed || asking) && <span className={cn("shrink-0", tone)}>· {t(line.partial ? "chat.automation.partial" : line.failed ? "chat.automation.failed" : "chat.automation.needsYou")}</span>}
-        {canOpen && (
+    <div data-automation-source={line.runId} className="mt-0.5 flex w-full min-w-0 items-center gap-1 px-1 text-[12px] font-medium leading-4 text-ink-tertiary">
+      <time data-message-time className="shrink-0 tabular-nums" title={new Date(message.at).toLocaleString(intlLocale())} dateTime={new Date(message.at).toISOString()}>{formatTime(message.at)}</time>
+      <span aria-hidden="true">·</span>
+      <Zap aria-hidden="true" size={12} className={cn("shrink-0", tone)} />
+      <span dir="auto" title={`${line.name} · ${formatTime(line.scheduledFor)}`} className="min-w-0 truncate">{line.name}</span>
+      {(line.failed || asking) && <span className={cn("shrink-0", tone)}>· {t(line.partial ? "chat.automation.partial" : line.failed ? "chat.automation.failed" : "chat.automation.needsYou")}</span>}
+      {canOpen && (
+        <>
+          <span aria-hidden="true">·</span>
           <button
             type="button"
             onClick={() => openThread(store.dispatch, { botId, threadId: line.executionThreadId }, store.state(), showThreads)}
             aria-label={t("chat.automation.openRunFor", { name: line.name })}
-            className="ms-0.5 shrink-0 cursor-pointer rounded px-1 font-medium text-ink-secondary transition-colors motion-reduce:transition-none hover:bg-raised-hover hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+            className="shrink-0 cursor-pointer rounded text-ink-secondary underline underline-offset-2 transition-colors motion-reduce:transition-none hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
           >
             {t("chat.automation.openRun")}
           </button>
-        )}
-      </span>
-      <span aria-hidden="true" data-automation-rule className="h-px min-w-4 flex-1 bg-hairline/60" />
+        </>
+      )}
     </div>
   );
 }

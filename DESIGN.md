@@ -253,7 +253,7 @@ element's job and never a pixel value:
 - **Replies use the phone's width.** On a desktop or tablet a bubble stops at
   560px and 80% of the column (82px short of its far edge in Simple mode);
   below 768px a bot's bubble grows to 96% (12px short of the column),
-  formatted replies and table cards take the whole column, and the person's
+  table cards take the whole column, and the person's
   own bubble stops at 88% (44px from the start edge) so the two sides stay
   distinct. Hover-only message actions float over the row's corner on touch
   screens and narrow windows instead of holding empty gutter width at rest,
@@ -321,7 +321,10 @@ element's job and never a pixel value:
   dark ground keeps the flat tint.
 - **Rich content in a reply stays in the bubble.** Tables, code and quotes are
   drawn alike: no fill of their own, a 1px hairline and a faint tint. One
-  reply is one bubble.
+  reply is one bubble in Advanced mode; Simple mode stands tables and task
+  lists between bubbles as cards.
+- **An automation's message is an ordinary bot bubble.** Where it came from
+  goes on the time line under it: time, automation name, **See run**.
 - **Scrims** (`ui-scrim`) dim the app behind a modal dialog; nothing else
   dims the app.
 

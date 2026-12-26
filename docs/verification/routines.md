@@ -90,8 +90,8 @@ The final startup JSON includes the server `url`, `previewUrl`, `pepperId`,
    the card must become settled and exactly one matching routine must appear.
    Reloading must preserve both the routine and the card's settled state.
    Open that routine and run it. Its report lands in Pepper's current main
-   thread as one Pepper message captioned with the routine's name. Check that
-   no new “· Results” thread appears. The caption's **See run** leads to the
+   thread as one Pepper message with the routine's name on the line under it. Check that
+   no new “· Results” thread appears. That line's **See run** leads to the
    isolated execution thread. See
    [automation reports](automation-reports.md) for quiet runs, questions and
    the concurrency rule.
@@ -126,7 +126,7 @@ The final startup JSON includes the server `url`, `previewUrl`, `pepperId`,
    reports** thread, not separate sidebar entries for the two executions.
    Right-click the folder (or use its actions menu) → **Mark folder as read**.
    Its unread dots clear without selecting a conversation or resolving any
-   pending approvals. Open the results thread: both captioned reports remain.
+   pending approvals. Open the results thread: both reports remain.
 9. Use a report's **See run** to inspect its fresh execution transcript, then
    **Back to results**. **Run logs** retains the full execution history.
    A user follow-up sent in a completed execution makes it an ordinary visible
@@ -284,7 +284,7 @@ that same isolated server and checks that redelivery returns the original run ID
 with one execution. Its retained JSON evidence includes the receipt and transcript.
 
 The results integration fixture additionally proves fresh provider contexts,
-saved destination snapshots, captioned report lines, copied approval cards,
+saved destination snapshots, report lines with their source, copied approval cards,
 deleted-thread fallback, and continued user conversations staying visible. Native decoding and
 thread-list tests retain hidden execution records for direct navigation and
 approvals while omitting them from ordinary iOS/Android thread pickers.

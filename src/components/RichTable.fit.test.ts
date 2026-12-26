@@ -1,8 +1,6 @@
 // @vitest-environment happy-dom
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -10,7 +8,7 @@ import { RichTable } from "./RichTable";
 import { ChatMarkdown } from "./ChatMarkdown";
 import { ReplyBlocks } from "./ReplyBlocks";
 import { CHAR_PX, COLUMN_MAX_CHARS, COLUMN_MIN_CHARS, columnMinimums, fitsColumns } from "@/lib/table-fit";
-import { formattedReplyWidth } from "@/lib/formatted-reply";
+import { advancedBubbleMax } from "./chat-bubble";
 
 // Simple mode draws its own plain table; this pins the Advanced table's fitting.
 vi.mock("@/lib/interface-mode", async (original) => ({ ...(await original<typeof import("@/lib/interface-mode")>()), useAdvancedMode: () => true, readAdvancedMode: () => true }));
@@ -93,13 +91,9 @@ describe("a table in a reply", () => {
     expect(columnMinimums(["Verdict"], [["Best open coding agent"]])).toEqual([Math.round(7 * CHAR_PX)]);
   });
 
-  it("gives a reply with a table the message's full width and runs its prose to the same edge as the table", () => {
-    expect(formattedReplyWidth(markdown)).toContain("max-w-[var(--chat-card-pct)]");
-    expect(formattedReplyWidth(markdown)).toContain("chat-wide");
-    expect(formattedReplyWidth("- one\n- two")).toBe("w-full max-w-[min(var(--chat-prose-max),var(--chat-card-pct))]");
-    const css = readFileSync(join(process.cwd(), "src/styles.css"), "utf8");
-    expect(css).toMatch(/\.chat-wide \.chat-md \{\s*width: fit-content;\s*min-width: min\(100%, var\(--chat-prose-max\)\);\s*max-width: 100%;/);
-    expect(css).toMatch(/\.chat-wide \.chat-md > :not\(\.chat-table\) \{\s*max-width: var\(--chat-prose-max\);\s*min-width: 100%;/);
+  it("lets a bubble with a table use a card's width, and keeps any other reply at the bubble's", () => {
+    expect(advancedBubbleMax(markdown)).toBe("max-w-[var(--chat-card-pct)]");
+    expect(advancedBubbleMax("- one\n- two")).toBe("max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))]");
   });
 
   it("draws Simple mode's prose as bubbles and each table or task list as a card of its own under them, with the files last", () => {

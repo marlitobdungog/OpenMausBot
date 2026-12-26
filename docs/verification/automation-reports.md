@@ -4,8 +4,8 @@ A run of a schedule, a Run now, a startup run, a webhook or an app event still
 works in its own hidden conversation with a fresh session. What it leaves in
 the chat it reports to (the bot's main chat unless the routine chose another):
 
-- **A result**: its last reply, once, as a normal bot message with a small
-  caption naming the automation and its time, and **See run** for the full run.
+- **A result**: its last reply, once, as a normal bot message. The line
+  under it gives its time, the automation's name and **See run** for the full run.
 - **Nothing**, when its last line is `NOTHING NEW` (or `{"quiet": true}`, the
   answer the app's own checks use): no message, no unread dot,
   no notification. The trigger card, Automations and Today say "Nothing new"
@@ -89,10 +89,10 @@ that runs every minute, and the launcher follows five runs:
 
 1. Run 1 finds nothing: the chat gets nothing, the trigger card says
    "Nothing new".
-2. Run 2 reports: one Pepper message captioned **Inbox watch**.
+2. Run 2 reports: one Pepper message with **Inbox watch** on the line under it.
 3. Run 3 finds nothing.
 4. Run 4 asks "Which Acme account should I check?". The question card appears
-   in Pepper's chat with the caption and "needs you". Answer it there: the
+   in Pepper's chat with its source line and "needs you". Answer it there: the
    launcher waits for that answer, then the run reports what it found.
 5. Run 5 finds nothing; the launcher pauses the automation.
 
