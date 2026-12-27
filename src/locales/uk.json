@@ -952,6 +952,7 @@
   "sidebar.teamImportedMany": "{count} ботів додано · наявні боти й чати збережено",
   "sidebar.connectionsToFinish": "Підключення, які треба завершити в «Застосунки → MCP servers»: {count}",
   "sidebar.nav.teamMap": "Мапа команди",
+  "sidebar.nav.office": "Офіс",
   "sidebar.nav.automations": "Автоматизації",
   "sidebar.nav.connectedApps": "Підключені застосунки",
   "sidebar.tools": "Інструменти",

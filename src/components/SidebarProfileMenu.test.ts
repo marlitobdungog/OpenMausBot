@@ -382,6 +382,15 @@ describe("Announcements in the profile menu", () => {
     expect(simple.find((item) => item.key === "announcements")).toMatchObject({ attention: false, active: true, separatorBefore: true });
   });
 
+  it("offers the office in Simple mode's tools, after the team map", () => {
+    const open = vi.fn();
+    const tools = toolMenuItems({ activeView: "office", automationsNeedYou: false, onAutomations: noop, onTeamMap: noop, onOffice: open });
+    expect(tools.map((item) => item.key)).toEqual(["automations", "team-map", "office"]);
+    expect(tools[2]).toMatchObject({ label: "Office", active: true });
+    tools[2]!.onSelect();
+    expect(open).toHaveBeenCalledOnce();
+  });
+
   it("leaves Plan & billing, Announcements and Help to the sidebar's own buttons beside the account", () => {
     const update = { key: "update", label: "Check for updates", onSelect: noop };
     const items = build({ sidebarShortcuts: true, update, announcements: { unread: true, active: false, onSelect: noop },
