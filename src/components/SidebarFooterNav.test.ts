@@ -47,6 +47,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("sidebar footer places", () => {
+  it("opens the office from its own row, lit while it is open", () => {
+    fixture.advanced = true;
+    fixture.state.activeView = "office";
+    const row = render("comfortable").nodes.find((node) => node.props.id === "office")!;
+    expect(row.props).toMatchObject({ label: "Office", active: true });
+    (row.props.onClick as () => void)();
+    expect(fixture.dispatch).toHaveBeenCalledWith({ type: "showOffice" });
+  });
+
   it("leads Advanced mode's places with Automations, then Team map, with Apps beside the profile instead", () => {
     fixture.advanced = true;
     const { html } = render("comfortable");
@@ -304,9 +313,9 @@ describe("toolbar tools layout", () => {
     expect(render("comfortable", { toolsLayout: "toolbar" }).html).not.toContain('data-testid="routines-attention"');
   });
 
-  it("toolbar applies to Advanced mode's four places; Simple mode keeps them in the bottom bar instead", () => {
+  it("toolbar applies to Advanced mode's five places; Simple mode keeps them in the bottom bar instead", () => {
     fixture.advanced = true;
-    expect(render("comfortable", { toolsLayout: "toolbar" }).html.match(/data-sidebar-nav="/g)).toHaveLength(4);
+    expect(render("comfortable", { toolsLayout: "toolbar" }).html.match(/data-sidebar-nav="/g)).toHaveLength(5);
     fixture.advanced = false;
     expect(render("comfortable", { toolsLayout: "toolbar" }).html).toBe("");
   });

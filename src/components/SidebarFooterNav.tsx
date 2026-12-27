@@ -1,4 +1,4 @@
-import { AppWindow, FolderOpen, FolderTree, Blocks, Globe, Rocket, Sparkles, UsersRound, Zap } from "lucide-react";
+import { AppWindow, Building2, FolderOpen, FolderTree, Blocks, Globe, Rocket, Sparkles, UsersRound, Zap } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 
 import { useAppTriggers } from "@/lib/app-triggers";
@@ -184,6 +184,14 @@ export function SidebarFooterNav({
           onClick={() => dispatch({ type: "showTeamMap" })}
         />
       )}
+      <NavRow
+        id="office"
+        label={t("sidebar.nav.office")}
+        iconsOnly={iconsOnly || toolbar}
+        active={activeView === "office"}
+        icon={(active) => <Building2 size={iconSize} className={tone(active)} />}
+        onClick={() => dispatch({ type: "showOffice" })}
+      />
       {filesRow}
       <NavRow
         id="published-apps"
