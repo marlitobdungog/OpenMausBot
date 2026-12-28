@@ -41,8 +41,8 @@ const api = async (method: string, path: string, body?: unknown) => {
   expect(r.ok, `${method} ${path}: ${JSON.stringify(result)}`).toBe(true);
   return result;
 };
-async function until<T>(read: () => T | Promise<T>, accept: (value: T) => boolean): Promise<T> {
-  const end = Date.now() + 15_000;
+async function until<T>(read: () => T | Promise<T>, accept: (value: T) => boolean, timeoutMs = 15_000): Promise<T> {
+  const end = Date.now() + timeoutMs;
   for (;;) {
     const value = await read();
     if (accept(value)) return value;
@@ -119,6 +119,9 @@ beforeAll(async () => {
   const port = await freePortBlock([0, 1]);
   base = `http://127.0.0.1:${port}`;
   startServer = async (computerWaitMaxMs) => {
+    // A server ended outright, as every one is on Windows, leaves its lease on the folder. The next one refuses to start
+    // where a busy machine cannot tell it in time that the owner is gone.
+    rmSync(join(data, "openmausbot-server.lease"), { force: true });
     // Started as the desktop app starts its own server, which hears the app's driver record over its parent port.
     child = spawn(process.execPath, ["--import", pathToFileURL(join(ROOT, "server/testing/group-local-vm-hooks.mjs")).href,
       "--import", pathToFileURL(join(ROOT, "server/testing/desktop-parent.mjs")).href, join(ROOT, "server/index.ts")], {
@@ -137,9 +140,9 @@ beforeAll(async () => {
     child.stdout!.on("data", () => {});
     child.stderr!.on("data", c => { stderr += c; });
     await until(async () => {
-      if (child.exitCode !== null) throw new Error(stderr);
-      try { return (await fetch(base + "/api/health")).ok; } catch { return false; }
-    }, Boolean);
+      if (child.exitCode !== null || child.signalCode !== null) throw new Error(stderr);
+      try { return (await fetch(base + "/api/health", { signal: AbortSignal.timeout(1_000) })).ok; } catch { return false; }
+    }, Boolean, process.platform === "win32" ? 45_000 : 15_000);
     await stepDownSeededChief();
   };
   await startServer();
