@@ -1,6 +1,6 @@
 {
-  "version": "v0.1.212-7",
+  "version": "v0.1.212-8",
   "images": {
-    "API": "asia-southeast1-docker.pkg.dev/myassistant-440206/docker-repo/openmausbot-omb:v0.1.212-7"
+    "API": "asia-southeast1-docker.pkg.dev/myassistant-440206/docker-repo/openmausbot-omb:v0.1.212-8"
   }
 }
