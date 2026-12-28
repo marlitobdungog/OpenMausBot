@@ -71,6 +71,12 @@ const serve = (engines: EngineLimit[]) => {
 };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const hover = (target: Element, pointerType: string) => flushSync(() => target.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType })));
+/** The card opens on a timer, so a busy machine can take longer than HOVER_MS to show it. */
+const openedCard = () => vi.waitFor(() => {
+  const element = document.querySelector<HTMLElement>("[data-usage-card]");
+  expect(element).not.toBeNull();
+  return element!;
+}, { timeout: 5_000 });
 const leave = (target: Element) => flushSync(() => target.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse" })));
 
 beforeEach(() => {
@@ -375,8 +381,7 @@ describe("the bars", () => {
     await wait(HOVER_MS);
     expect(document.querySelector("[data-usage-card]")).toBeNull();
     hover(spot, "mouse");
-    await wait(HOVER_MS);
-    const card = document.querySelector<HTMLElement>("[data-usage-card]")!;
+    const card = await openedCard();
     expect(card.querySelector("[data-usage-rows] > div")?.textContent).toBe("Claude usagechecked just now");
     expect([...card.querySelectorAll("[data-usage-row]")].map((row) => row.textContent)).toEqual(["5-hour62% left · resets 3:40 PM", "Weekly20% left · resets Mon 9:00 AM"]);
     expect([...card.querySelectorAll<HTMLElement>("[data-usage-track]")].map((track) => track.style.width)).toEqual(["38%", "80%"]);
@@ -387,8 +392,7 @@ describe("the bars", () => {
 
     flushSync(() => serve([windows(100, 80, { blocked: true })]));
     hover(spot, "mouse");
-    await wait(HOVER_MS);
-    const blocked = document.querySelector<HTMLElement>("[data-usage-card]")!;
+    const blocked = await openedCard();
     expect(blocked.querySelector('[data-usage-row="5-hour"]')?.textContent).toBe("5-hourAt its limit · resets 3:40 PM");
     expect(blocked.querySelector<HTMLElement>('[data-usage-row="5-hour"] [data-usage-track]')?.style.width).toBe("100%");
     expect(blocked.textContent).toContain("Clears by itself once Claude replies again.");
@@ -402,8 +406,7 @@ describe("the bars", () => {
 
     flushSync(() => serve([windows(100, 80, { blocked: true, held: true })]));
     hover(spot, "mouse");
-    await wait(HOVER_MS);
-    const held = document.querySelector<HTMLElement>("[data-usage-card]")!;
+    const held = await openedCard();
     fixture.api.mockClear();
     fixture.api.mockImplementation(async () => ({ checkedAt: NOW, engines: [windows(100, 80)] }));
     // the check above keeps both buttons busy until its read settles
