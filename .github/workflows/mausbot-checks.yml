@@ -1,0 +1,315 @@
+# This fork's own checks: what the Linux server we release needs, and nothing else. Upstream's ci.yml also covers
+# Windows, macOS, the Linux desktop package, their cloud services and a nightly run; it is switched off in GitHub's
+# Actions settings rather than edited, so cherry-picks from upstream do not conflict over it.
+# The jobs are copies of ci.yml's. scripts/ci-scope.mjs still picks the ones a change can affect. When a cherry-pick
+# changes one of these jobs in ci.yml, copy the change here.
+name: Mausbot checks
+
+on:
+  workflow_dispatch:
+  pull_request:
+    # A draft runs only the preflight. Closing a pull request cancels its run.
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Not ci.yml's group: a shared one would let the two cancel each other wherever ci.yml is switched on.
+  group: mausbot-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: preflight
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      jobs: ${{ steps.scope.outputs.jobs }}
+      vitest_matrix: ${{ steps.linux.outputs.vitest_matrix }}
+      draft: ${{ steps.scope.outputs.draft }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Select checks for this change
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-scope.mjs
+      - name: Keep only the Linux test parts
+        id: linux
+        env:
+          MATRIX: ${{ steps.scope.outputs.vitest_matrix }}
+        run: |
+          matrix=$(jq -ce '.include |= map(select(.os == "ubuntu-latest")) | select(.include | length > 0)' <<<"$MATRIX")
+          echo "vitest_matrix=$matrix" >> "$GITHUB_OUTPUT"
+      - run: pnpm install --frozen-lockfile
+      - name: Verify CI selection and documentation references
+        run: pnpm exec vitest run scripts/ci-scope.test.ts scripts/ci-linux-lanes.test.ts scripts/ci-workflow.test.ts scripts/testing/verification-docs.test.ts
+      - name: Validate locale catalogs
+        run: pnpm i18n:check
+      - name: Validate the model manifest
+        env:
+          MANIFEST_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: node scripts/check-model-manifest.mjs --against "$MANIFEST_BASE"
+      - run: pnpm check:contrast
+      - run: pnpm lint
+      - name: Validate the announcements file
+        env:
+          ANNOUNCEMENTS_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: node scripts/check-announcements.mjs --against "$ANNOUNCEMENTS_BASE"
+      - name: Source guards
+        run: pnpm exec vitest run src/locales/ scripts/testing/file-size-ratchet.test.ts scripts/testing/index-route-ratchet.test.ts scripts/testing/store-read-ratchet.test.ts scripts/testing/tighten-ratchets.test.ts scripts/testing/comment-history.test.ts scripts/testing/lazy-server-modules.test.ts scripts/testing/duration-sequencer.test.ts scripts/testing/host-e2e.test.ts scripts/testing/ci-retry-list.test.ts scripts/testing/workflow-permissions.test.ts src/lib/copy-text.guard.test.ts src/components/Select.guard.test.ts --reporter=default --reporter=github-actions
+
+  build:
+    needs: static
+    if: contains(needs.static.outputs.jobs, '"build"')
+    name: typecheck + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm check:electron
+      - name: production UI build
+        run: pnpm exec vite build
+      - name: The bots' browsers' kernel memory limit, on a real kernel, as root
+        run: |
+          scratch="$(mktemp -d)"
+          sudo setpriv --inh-caps=-sys_admin,-setpcap --bounding-set=-sys_admin,-setpcap -- \
+            env "PATH=$PATH" HOME="$scratch" OMB_DATA_DIR="$scratch/data" TMPDIR="$scratch" OMB_CGROUP_TEST=require \
+            "$(command -v pnpm)" exec vitest run server/browser/memory-cgroup.linux.test.ts --reporter=verbose --silent=false
+
+  vitest:
+    needs: static
+    if: contains(needs.static.outputs.jobs, '"vitest"')
+    name: tests (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.static.outputs.vitest_matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare Electron test runtime
+        run: node --input-type=commonjs -e "require('electron')"
+      - name: Run tests
+        env:
+          OMB_VITEST_RETRY_LOG: ${{ runner.temp }}/vitest-retries.jsonl
+          OMB_VITEST_E2E: ${{ matrix.e2e }}
+          OMB_VITEST_SUBSET: ${{ matrix.files }}
+          OMB_VITEST_SKIP: ${{ matrix.skip }}
+          OMB_VITEST_WORKERS: ${{ matrix.workers }}
+        run: pnpm exec vitest run ${{ matrix.files }} --shard=${{ matrix.shard }}/${{ matrix.shards }} --reporter=default --reporter=github-actions
+      - name: Report flaky tests that needed a retry
+        if: ${{ !cancelled() }}
+        env:
+          OMB_VITEST_RETRY_LOG: ${{ runner.temp }}/vitest-retries.jsonl
+        run: node scripts/testing/ci-retry-summary.mjs
+      - name: Broker and Electron unit tests
+        if: matrix.node_tests
+        timeout-minutes: 5
+        run: pnpm broker:test && pnpm test:electron
+
+  behavior-evals:
+    needs: static
+    if: contains(needs.static.outputs.jobs, '"behavior-evals"')
+    name: behavior evals (offline tiers 1-3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Eval suite typecheck (standalone tsconfig)
+        run: pnpm exec tsc -p evals/tsconfig.json
+      - name: Eval vitest gate (redaction, trace, golden replay)
+        run: pnpm exec vitest run --config evals/vitest.config.ts --reporter=default --reporter=github-actions
+      - name: Tier 1 scenarios (scripted harness, no models)
+        run: pnpm eval
+      - name: Tier 2 golden replay against committed baselines
+        run: pnpm eval --golden
+      - name: Tier 3 stays offline in CI (the skip is the pass condition)
+        run: |
+          output="$(pnpm eval --live 2>&1)"
+          printf '%s\n' "$output"
+          printf '%s\n' "$output" | grep -q "live tier skipped"
+      - name: Upload eval run reports on failure
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: behavior-evals-reports-${{ github.sha }}-${{ github.run_attempt }}
+          path: evals/reports/runs/
+          if-no-files-found: warn
+          retention-days: 7
+
+  packaged-server:
+    needs: static
+    if: contains(needs.static.outputs.jobs, '"packaged-server"')
+    name: packaged server smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:packaged-server
+
+  ui-smoke:
+    needs: static
+    if: contains(needs.static.outputs.jobs, '"ui-smoke"')
+    name: renderer smoke (control-omb ui, Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Let Chrome build its sandbox on this runner
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Drive the real renderer through control-omb ui
+        env:
+          OMB_UI_E2E: "1"
+          OMB_UI_EVIDENCE_DIR: .omb-scratch/verify-evidence
+        run: pnpm exec vitest run scripts/testing/control-omb-ui.e2e.test.ts scripts/testing/bot-tools-ui.e2e.test.ts scripts/testing/thinking-timer-ui.e2e.test.ts scripts/testing/team-share-ui.e2e.test.ts scripts/testing/org-library-ui.e2e.test.ts scripts/testing/browser-evidence.e2e.test.ts scripts/testing/browser-fill.e2e.test.ts scripts/testing/browser-input.e2e.test.ts scripts/testing/rich-table-composer-ui.e2e.test.ts scripts/testing/computer-panel-focus-ui.e2e.test.ts scripts/testing/mobile-code-blocks-ui.e2e.test.ts scripts/testing/inline-page-height-ui.e2e.test.ts scripts/testing/room-pages-ui.e2e.test.ts scripts/testing/room-feed-ui.e2e.test.ts
+      - name: Upload the renderer screenshot
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: control-omb-ui-chat-screenshot
+          path: |
+            .omb-scratch/verify-evidence/chat-ui.png
+            .omb-scratch/verify-evidence/thinking-timer-anchored.png
+            .omb-scratch/verify-evidence/share-team-dialog.png
+            .omb-scratch/verify-evidence/mobile-code-blocks/
+            .omb-scratch/verify-evidence/inline-page-height/
+            .omb-scratch/verify-evidence/room-pages-*.png
+          if-no-files-found: warn
+          retention-days: 7
+
+  browser-identity:
+    needs: static
+    if: contains(needs.static.outputs.jobs, '"browser-identity"')
+    name: browser identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Let Chrome build its sandbox on this runner
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Drive a real Chrome through the launcher
+        env:
+          OMB_UI_E2E: "1"
+        run: pnpm exec vitest run scripts/testing/browser-identity.e2e.test.ts scripts/testing/browser-passkey.e2e.test.ts --no-file-parallelism
+
+  browser-driver:
+    needs: static
+    if: contains(needs.static.outputs.jobs, '"browser-driver"')
+    name: browser driver S4
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Let Chrome build its sandbox on this runner, and give it a display
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update && sudo apt-get install -y xvfb tigervnc-standalone-server bubblewrap
+          if [ -f /etc/apparmor.d/bwrap-userns-restrict ]; then sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict; fi
+      - name: S4 on the runner's Google Chrome
+        env:
+          OMB_CDP_E2E: "1"
+          DESKTOP_E2E_SHOTS: ${{ runner.temp }}/desktop-e2e-pictures
+        shell: bash
+        run: |
+          run=(pnpm exec vitest run server/browser/cdp/s4- server/browser/checklist.e2e server/browser/passkey-wall.e2e server/browser/viewers/viewers.e2e server/browser/viewers/stream-v2.e2e server/browser/desktop/desktop.e2e --reporter=verbose --silent=false --reporter=github-actions)
+          xvfb-run -a "${run[@]}"
+      - name: Upload the desktop view's pictures on failure
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: desktop-e2e-pictures-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop-e2e-pictures/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: S4 inside the server image's runtime, as its own user
+        if: ${{ !cancelled() }}
+        run: |
+          docker build --target runtime -t omb-runtime:s4 .
+          mkdir -p node_modules/.vite && chmod a+w . node_modules/.vite
+          docker run --rm --init --shm-size=512m --user maus -e CI=true \
+            -e OMB_CDP_CHROME=/opt/openmausbot-browser/chrome -e OMB_CDP_HOST=container -e OMB_BROWSER_SANDBOX=0 \
+            -v "$PWD:/src" -w /src omb-runtime:s4 \
+            node node_modules/vitest/vitest.mjs run server/browser/cdp/s4- server/browser/checklist.e2e server/browser/passkey-wall.e2e server/browser/viewers/viewers.e2e server/browser/viewers/stream-v2.e2e --reporter=verbose --silent=false
+
+  gate:
+    name: Mausbot checks passed
+    needs: [static, build, vitest, behavior-evals, packaged-server, ui-smoke, browser-identity, browser-driver]
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.static.outputs.draft != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every selected job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.value.result)\t\(.key)"' <<<"$NEEDS"
+          jq -e '(.static.outputs.jobs | fromjson) as $selected
+            | all(to_entries[]; .key as $job
+              | .value.result == (if $job == "static" or ($selected | index($job)) then "success" else "skipped" end))' <<<"$NEEDS"
