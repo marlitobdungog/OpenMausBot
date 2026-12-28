@@ -311,9 +311,8 @@ export async function relayMcp(
   const allowed = typeof approved === "function" ? approved() : approved;
   const refused = appSandboxRelayRefusal(payload, allowed && Boolean(apiKey)); if (refused) return refused; const response = await withToolsListFallback(identity, payload, () => fetch(url, {
     method: "POST",
-    headers,
+    headers, redirect: "error",
     body: JSON.stringify(payload),
-    redirect: "error",
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10 * 60_000)]) : AbortSignal.timeout(10 * 60_000),
   }));
   const raw = await readRelayBody(response);
@@ -736,8 +735,7 @@ async function readConnectionStatus(cfg: AppConfig, slugs: string[]) {
   const userId = session.config?.user_id ?? cfg.composio?.userId;
   const [res, accounts] = await Promise.all([
     fetch(`${apiBase()}/tool_router/session/${encodeURIComponent(session.session_id)}/toolkits?${params}`, {
-      headers: projectHeaders(apiKey),
-      redirect: "error",
+      headers: projectHeaders(apiKey), redirect: "error",
       signal: AbortSignal.timeout(15_000),
     }),
     // Session toolkits list an account only once it is usable, so read the account lifecycle too (scoped keys may be denied it).
@@ -911,9 +909,8 @@ export async function authorizeService(cfg: AppConfig, slug: string, requestedAl
   const link = (sessionId: string) =>
     fetch(`${apiBase()}/tool_router/session/${encodeURIComponent(sessionId)}/link`, {
       method: "POST",
-      headers: projectHeaders(apiKey, true),
+      headers: projectHeaders(apiKey, true), redirect: "error",
       body: JSON.stringify(linkRequest),
-      redirect: "error",
       signal: AbortSignal.timeout(30_000),
     });
   let res = await link(session.session_id);
